@@ -24,8 +24,53 @@ for (const file of files) {
   const result = spawnSync(process.execPath, ['--check', file], { encoding: 'utf8' });
   if (result.status !== 0) {
     failed++;
-    process.stderr.write('\nFAIL ' + path.relative(root, file) + '\n' + (result.stderr || result.stdout || 'Syntax check failed'));
+    process.stderr.write('\nFAIL syntax: ' + path.relative(root, file) + '\n' + (result.stderr || result.stdout || 'Syntax check failed'));
   }
 }
 console.log('\nBELTAH-MD syntax check: ' + (files.length - failed) + '/' + files.length + ' JavaScript files passed.');
-if (failed) process.exitCode = 1;
+
+const pluginDir = path.join(root, 'plugins');
+const pluginFiles = fs.readdirSync(pluginDir).filter(name => name.endsWith('.js') && !name.startsWith('_')).sort();
+const registered = new Map();
+let loaded = 0;
+
+for (const file of pluginFiles) {
+  const fullPath = path.join(pluginDir, file);
+  try {
+    delete require.cache[require.resolve(fullPath)];
+    const plugin = require(fullPath);
+    if (!plugin || typeof plugin.execute !== 'function' || typeof plugin.command !== 'string' || !plugin.command.trim()) {
+      throw new Error('Plugin must export a command string and execute() function.');
+    }
+    loaded++;
+    const names = new Set([
+      plugin.command,
+      ...(Array.isArray(plugin.alias) ? plugin.alias : []),
+      ...(Array.isArray(plugin.aliases) ? plugin.aliases : []),
+      path.basename(file, '.js')
+    ]);
+    for (const rawName of names) {
+      const name = String(rawName || '').trim().toLowerCase().replace(/^\./, '');
+      if (!name) continue;
+      const previous = registered.get(name);
+      if (previous && previous.file !== file) {
+        failed++;
+        process.stderr.write('\nFAIL command collision: .' + name + ' is claimed by ' + previous.file + ' and ' + file + '.');
+      } else {
+        registered.set(name, { file, plugin });
+      }
+    }
+  } catch (error) {
+    failed++;
+    process.stderr.write('\nFAIL plugin load: ' + file + '\n' + String(error.stack || error));
+  }
+}
+
+console.log('BELTAH-MD plugin load check: ' + loaded + '/' + pluginFiles.length + ' plugins loaded.');
+console.log('BELTAH-MD plugin command registry: ' + registered.size + ' unique command names checked.');
+if (failed) {
+  console.error('\nBELTAH-MD validation failed with ' + failed + ' issue(s).');
+  process.exitCode = 1;
+} else {
+  console.log('BELTAH-MD validation passed.');
+}
