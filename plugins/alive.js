@@ -1,48 +1,28 @@
 module.exports = {
-  command: "alive",
-  description: "Check if bot is running",
-  category: "info",
-
+  command: 'alive',
+  aliases: ['online', 'botstatus'],
+  description: 'Show the current bot connection status.',
+  category: 'info',
+  react: '💚',
   async execute(sock, msg) {
-    try {
-      const jid = msg.key.remoteJid;
-      const sender = msg.key.participant || msg.key.remoteJid;
-      const jidName = sender.split("@")[0];
-
-      const date = new Date().toLocaleDateString();
-      const time = new Date().toLocaleTimeString();
-      const speed = Math.floor(Math.random() * 90 + 10);
-
-      const caption = `*HELLO☺️*
-      *KEEP SMILLING😇*
-      *WELCOME THIS IS BELTAH-MINI-BOT 🤲*
-      *THANKS YOU FOR USING US ☺️*
-      
-      *👑 OWNER INFO 👑*
-https://github.com/Beltahinfo
-
-*👑 SUPPORT CHANNEL 👑*
-https://whatsapp.com/channel/0029VARHDBKKMCPKP9B2UH2F
-
-*👑 SUPPORT ADMIN 👑*
-https://wa.me/254114141192
-`;
-
-      // Envoyer simplement le message avec l'image
-      await sock.sendMessage(
-        jid,
-        {
-          image: { url: 'https://files.catbox.moe/5uli5p.jpeg' },
-          caption: caption
-        },
-        { quoted: msg }
-      );
-
-    } catch (err) {
-      console.error("❌ Error in alive command:", err);
-      await sock.sendMessage(msg.key.remoteJid, {
-        text: "❌ Error checking bot status",
-      });
-    }
-  },
+    const chat = msg.key.remoteJid;
+    const config = global.BELTAH_CONFIG || {};
+    const runtime = global.BELTAH_RUNTIME || {};
+    const seconds = Math.floor(process.uptime());
+    const days = Math.floor(seconds / 86400);
+    const hours = Math.floor((seconds % 86400) / 3600);
+    const minutes = Math.floor((seconds % 3600) / 60);
+    const name = sock.user?.name || sock.user?.verifiedName || 'BELTAH-MD';
+    const lines = [
+      '╭─〘 *BELTAH-MD IS ONLINE* 〙',
+      '┃❍ Account: ' + name,
+      '┃❍ Status: CONNECTED',
+      '┃❍ Prefix: ' + (config.PREFIX || '.'),
+      '┃❍ Uptime: ' + [days ? days + 'd' : '', hours ? hours + 'h' : '', minutes ? minutes + 'm' : '', (seconds % 60) + 's'].filter(Boolean).join(' '),
+      '┃❍ Active sessions: ' + (typeof runtime.getActiveSessions === 'function' ? runtime.getActiveSessions() : 'Unknown'),
+      '╰──────────⊷',
+      '> Powered By Beltah Tech Team'
+    ];
+    await sock.sendMessage(chat, { text: lines.join('\n') }, { quoted: msg });
+  }
 };
