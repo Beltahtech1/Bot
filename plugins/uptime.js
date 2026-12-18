@@ -28,7 +28,7 @@ module.exports = {
       '',
       'Thank you for using BELTAH-MD.',
       '> Powered by BELTAH TECH'
-    ].join('\\n');
+    ].join('\n');
 
     try {
       await sock.sendMessage(msg.key.remoteJid, { image: { url: STATUS_IMAGE }, caption }, { quoted: msg });
