@@ -7,7 +7,7 @@
   "scripts": {
     "start": "node lib/connection.js",
     "start:bot": "node lib/connection.js",
-    "check": "node --check lib/connection.js && node --check index.js"
+    "check": "node scripts/check.js"
   },
   "dependencies": {
     "@whiskeysockets/baileys": "^6.7.18",
