@@ -67,7 +67,7 @@ module.exports = {
     config[key] = ['on', 'true'].includes(value) ? 'true' : 'false';
     await save(config);
     await sock.sendMessage(chat, {
-      text: '✅ ' + action + ' is now ' + (config[key] ? 'ON' : 'OFF') + '. The setting is active immediately and persists after restart.'
+      text: '✅ ' + action + ' is now ' + (config[key] === 'true' ? 'ON' : 'OFF') + '. The setting is active immediately and persists after restart.'
     }, { quoted: msg });
   }
 };
