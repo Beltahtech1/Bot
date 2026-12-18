@@ -113,7 +113,7 @@ Set values in `.env`:
 
 ## Admin API protection
 
-The sensitive `/code/active` and `/code/connect-all` endpoints are disabled unless `ADMIN_API_TOKEN` is configured. When enabled, send the token as an HTTP `Authorization: Bearer YOUR_TOKEN` header (or `X-Admin-Token`). Do not put the token in a URL or share it publicly. The public `/ping` and `/health` checks remain available.
+The detailed `/code/active/details` and `/code/connect-all` endpoints are disabled unless `ADMIN_API_TOKEN` is configured. The public `/code/active` endpoint returns only aggregate counts and never exposes linked phone numbers. When enabled, send the token as an HTTP `Authorization: Bearer YOUR_TOKEN` header (or `X-Admin-Token`). Do not put the token in a URL or share it publicly. The public `/ping` and `/health` checks remain available.
 
 ## Security
 
