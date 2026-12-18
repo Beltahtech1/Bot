@@ -1,132 +1,58 @@
+'use strict';
+
 const googleTTS = require('google-tts-api');
 const { franc } = require('franc');
-const fetch = require('node-fetch');
-const axios = require('axios')
+const { generateAI } = require('../lib/ai');
 
-const fetchJson = async (url, options) => {
-    try {
-        options ? options : {}
-        const res = await axios({
-            method: 'GET',
-            url: url,
-            headers: {
-                'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/95.0.4638.69 Safari/537.36'
-            },
-            ...options
-        })
-        return res.data
-    } catch (err) {
-        return err
-    }
-}
+const LANGUAGES = {
+  afr:'af', amh:'am', ara:'ar', ben:'bn', bos:'bs', bul:'bg', cat:'ca',
+  cmn:'zh-CN', hrv:'hr', ces:'cs', dan:'da', nld:'nl', eng:'en', epo:'eo',
+  est:'et', fil:'fil', fin:'fi', fra:'fr', glg:'gl', kat:'ka', deu:'de',
+  ell:'el', guj:'gu', hau:'ha', heb:'he', hin:'hi', hun:'hu', isl:'is',
+  ind:'id', ita:'it', jpn:'ja', jav:'jv', kan:'kn', kaz:'kk', khm:'km',
+  kor:'ko', lao:'lo', lav:'lv', lit:'lt', mkd:'mk', mal:'ml', mar:'mr',
+  msa:'ms', mya:'my', nep:'ne', nor:'no', pol:'pl', por:'pt', pan:'pa',
+  ron:'ro', rus:'ru', srp:'sr', sin:'si', slk:'sk', slv:'sl', som:'so',
+  spa:'es', swa:'sw', swe:'sv', tam:'ta', tel:'te', tha:'th', tur:'tr',
+  ukr:'uk', urd:'ur', uzb:'uz', vie:'vi', wel:'cy', yor:'yo', zul:'zu'
+};
 
 module.exports = {
   command: 'voicegpt',
-  description: 'chat with voice ai',
-  execute: async (socket, msg, args, number) => {
-   var q = args.join(' ') 
-let res = await fetchJson(`https://api.siputzx.my.id/api/ai/gpt3?prompt=kamu%20adalah%20ai%20yang%20ceria&content=${encodeURIComponent(q)}`);
-const datas = res.data;
-const sender = msg.key.remoteJid;
-        await socket.sendMessage(sender, {  
-            react: { text: '🤒', key: msg.key }  
-        });
+  alias: ['aivoice', 'speakai'],
+  description: 'Ask free AI and receive the answer as voice',
+  category: 'AI',
+  react: '🎙️',
+  usage: '.voicegpt <question>',
 
-
-let detectedLang = franc(datas);
-
-    const langMap = {
-  'afr': 'af',     // Afrikaans
-  'amh': 'am',     // Amharic
-  'ara': 'ar',     // Arabic
-  'ben': 'bn',     // Bengali
-  'bos': 'bs',     // Bosnian
-  'bul': 'bg',     // Bulgarian
-  'cat': 'ca',     // Catalan
-  'ceb': 'ceb',    // Cebuano
-  'cmn': 'zh-CN',  // Chinese Mandarin
-  'hrv': 'hr',     // Croatian
-  'ces': 'cs',     // Czech
-  'dan': 'da',     // Danish
-  'nld': 'nl',     // Dutch
-  'eng': 'en',     // English
-  'epo': 'eo',     // Esperanto
-  'est': 'et',     // Estonian
-  'fil': 'fil',    // Filipino
-  'fin': 'fi',     // Finnish
-  'fra': 'fr',     // French
-  'glg': 'gl',     // Galician
-  'kat': 'ka',     // Georgian
-  'deu': 'de',     // German
-  'ell': 'el',     // Greek
-  'guj': 'gu',     // Gujarati
-  'hau': 'ha',     // Hausa
-  'heb': 'he',     // Hebrew
-  'hin': 'hi',     // Hindi
-  'hun': 'hu',     // Hungarian
-  'isl': 'is',     // Icelandic
-  'ind': 'id',     // Indonesian
-  'ita': 'it',     // Italian
-  'jpn': 'ja',     // Japanese
-  'jav': 'jv',     // Javanese
-  'kan': 'kn',     // Kannada
-  'kaz': 'kk',     // Kazakh
-  'khm': 'km',     // Khmer
-  'kor': 'ko',     // Korean
-  'lao': 'lo',     // Lao
-  'lav': 'lv',     // Latvian
-  'lit': 'lt',     // Lithuanian
-  'mkd': 'mk',     // Macedonian
-  'mal': 'ml',     // Malayalam
-  'mar': 'mr',     // Marathi
-  'msa': 'ms',     // Malay
-  'mya': 'my',     // Burmese
-  'nep': 'ne',     // Nepali
-  'nor': 'no',     // Norwegian
-  'pol': 'pl',     // Polish
-  'por': 'pt',     // Portuguese
-  'pan': 'pa',     // Punjabi
-  'ron': 'ro',     // Romanian
-  'rus': 'ru',     // Russian
-  'srp': 'sr',     // Serbian
-  'sin': 'si',     // Sinhala
-  'slk': 'sk',     // Slovak
-  'slv': 'sl',     // Slovenian
-  'som': 'so',     // Somali
-  'spa': 'es',     // Spanish
-  'swa': 'sw',     // Swahili
-  'swe': 'sv',     // Swedish
-  'tam': 'ta',     // Tamil
-  'tel': 'te',     // Telugu
-  'tha': 'th',     // Thai
-  'tur': 'tr',     // Turkish
-  'ukr': 'uk',     // Ukrainian
-  'urd': 'ur',     // Urdu
-  'uzb': 'uz',     // Uzbek
-  'vie': 'vi',     // Vietnamese
-  'wel': 'cy',     // Welsh
-  'yor': 'yo',     // Yoruba
-  'zul': 'zu'      // Zulu
-};
-
-
-    let voiceLanguage = langMap[detectedLang] || 'en'; // Default to English if unknown
-
-    const audioUrls = googleTTS.getAllAudioUrls(datas, {
-      lang: voiceLanguage,
-      slow: false,
-      host: 'https://translate.google.com'
-    });
-
-	    
-
-    // Send each audio chunk one by one
-    for (const audio of audioUrls) {
-      await socket.sendMessage(sender, {
-        audio: { url: audio.url },
-        mimetype: 'audio/mpeg',
-        ptt: true
-      }, { quoted: msg });
+  execute: async (socket, msg, args) => {
+    const sender = msg.key.remoteJid;
+    const question = args.join(' ').trim();
+    if (!question) {
+      return socket.sendMessage(sender, { text: 'Use .voicegpt <question> to get an AI voice answer.' }, { quoted: msg });
     }
-  }}
-    
+
+    try {
+      await socket.sendMessage(sender, { react: { text: '🤔', key: msg.key } });
+      const result = await generateAI(question);
+      const answer = result.text.slice(0, 4500);
+      const language = LANGUAGES[franc(answer)] || 'en';
+      const audioParts = googleTTS.getAllAudioUrls(answer, {
+        lang: language, slow: false, host: 'https://translate.google.com'
+      });
+      await socket.sendMessage(sender, { text: '*BELTAH-MD AI VOICE*\n' + answer }, { quoted: msg });
+      for (const part of audioParts) {
+        await socket.sendMessage(sender, {
+          audio: { url: part.url }, mimetype: 'audio/mpeg', ptt: true
+        }, { quoted: msg });
+      }
+      await socket.sendMessage(sender, { react: { text: '✅', key: msg.key } });
+    } catch (error) {
+      console.error('[BELTAH AI VOICE]', error);
+      await socket.sendMessage(sender, {
+        text: '❌ AI voice is temporarily unavailable: ' + String(error.message || 'Please try again.').slice(0, 500)
+      }, { quoted: msg });
+      await socket.sendMessage(sender, { react: { text: '⚠️', key: msg.key } });
+    }
+  }
+};
