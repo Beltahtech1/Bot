@@ -30,7 +30,7 @@ module.exports = {
       const groupName = groupMetadata.subject || "Group";
 
       await sock.sendMessage(from, {
-        text: `*👑 ${groupName} OFFICIAL GROUP LINK 👑*\n\n🔗 ${inviteLink}\n\n🥰 Share this with your friends and tell them — "Join the Silva MD group, it’s awesome!" ❤️*`,
+        text: `*👑 ${groupName} OFFICIAL GROUP LINK 👑*\n\n🔗 ${inviteLink}\n\n🥰 Share this with your friends and tell them — "Join the BELTAH-MD MD group, it’s awesome!" ❤️*`,
       }, { quoted: msg });
     } catch (e) {
       console.error("Invite command error:", e);
