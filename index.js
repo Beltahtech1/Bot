@@ -783,7 +783,7 @@ function extractPhoneNumber(value) {
     if (value === null || value === undefined) return '';
     const raw = String(value).trim();
     if (/@lid$/i.test(raw)) return '';
-    if (/@(s\.whatsapp\.net|c\.us)$/i.test(raw)) return raw.split('@')[0].replace(/[^0-9]/g, '');
+    if (/@(s\.whatsapp\.net|c\.us)$/i.test(raw)) return raw.split('@')[0].split(':')[0].replace(/[^0-9]/g, '');
     if (/^\+?[0-9][0-9\s().-]{6,}$/.test(raw)) return raw.replace(/[^0-9]/g, '');
     return '';
 }
@@ -830,10 +830,42 @@ function getOwnerRole(msg, instanceNumber) {
     if (loadInstanceSudos(instanceNumber).some(value => numbers.includes(value))) return 'SUDO';
     return null;
 }
+async function getOwnerRoleAsync(socket, msg, instanceNumber) {
+    const directRole = getOwnerRole(msg, instanceNumber);
+    if (directRole) return directRole;
+
+    // Baileys may expose a group sender as a LID. Resolve it from the
+    // session's cached LID-to-phone mapping before checking sudo permissions.
+    const key = msg?.key || {};
+    const lids = [...new Set([key.participant, key.remoteJid]
+        .filter(value => typeof value === 'string' && value.endsWith('@lid')))];
+    const mapping = socket?.signalRepository?.lidMapping;
+    if (!lids.length || typeof mapping?.getPNForLID !== 'function') return null;
+
+    const ownerNumber = String(config.OWNER_NUMBER || '').replace(/[^0-9]/g, '');
+    const connectedNumber = String(instanceNumber || '').replace(/[^0-9]/g, '');
+    const sudos = loadInstanceSudos(instanceNumber);
+
+    for (const lid of lids) {
+        try {
+            const pn = await mapping.getPNForLID(lid);
+            const number = extractPhoneNumber(pn);
+            if (!number) continue;
+            if (MAIN_SUDO_NUMBERS.includes(number)) return 'SUPER OWNER';
+            if (ownerNumber && number === ownerNumber) return 'OWNER';
+            if (connectedNumber && number === connectedNumber) return 'CONNECTED ACCOUNT OWNER';
+            if (sudos.includes(number)) return 'SUDO';
+        } catch (error) {
+            console.warn('[BELTAH AUTH] LID lookup failed:', error.message);
+        }
+    }
+    return null;
+}
 function isAuthorizedCommandUser(msg, instanceNumber) {
     return Boolean(getOwnerRole(msg, instanceNumber));
 }
 global.BELTAH_IS_AUTHORIZED = isAuthorizedCommandUser;
+global.BELTAH_GET_OWNER_ROLE_ASYNC = getOwnerRoleAsync;
 global.BELTAH_GET_OWNER_ROLE = getOwnerRole;
 global.BELTAH_SUPER_OWNERS = [...MAIN_SUDO_NUMBERS];
 global.BELTAH_LOAD_SUDOS = loadInstanceSudos;
@@ -896,7 +928,7 @@ function setupCommandHandlers(socket, number) {
                 }
 
                 if (!command) {
-                    if (numericSelection && isAuthorizedCommandUser(msg, number)) {
+                    if (numericSelection && await getOwnerRoleAsync(socket, msg, number)) {
                         const menuPlugin = plugins.get('menu');
                         if (menuPlugin && typeof menuPlugin.handleNumber === 'function') {
                             await menuPlugin.handleNumber(socket, msg, numericSelection);
@@ -905,7 +937,7 @@ function setupCommandHandlers(socket, number) {
                     continue;
                 }
 
-                const role = getOwnerRole(msg, number);
+                const role = await getOwnerRoleAsync(socket, msg, number);
                 console.log('[BELTAH COMMAND] received:', {
                     command,
                     chat: from,
