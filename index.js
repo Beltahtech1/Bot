@@ -716,6 +716,9 @@ if (fs.existsSync(pluginDir)) {
     }
 }
 
+// Expose the loaded command registry to the dynamic menu plugin.
+global.BELTAH_COMMANDS = plugins;
+
 // FIXED COMMAND HANDLER
 function setupCommandHandlers(socket, number) {
     socket.ev.on('messages.upsert', async ({ messages }) => {
@@ -730,6 +733,7 @@ function setupCommandHandlers(socket, number) {
 
             let command = null;
             let args = [];
+            let numericSelection = null;
             let sender = msg.key.remoteJid;
             let from = sender;
 
@@ -740,7 +744,9 @@ function setupCommandHandlers(socket, number) {
             if (msg.message.conversation || msg.message.extendedTextMessage?.text) {
                 const text =
                     (msg.message.conversation || msg.message.extendedTextMessage.text || '').trim();
-                if (text.startsWith(config.PREFIX)) {
+                if (/^\\d+$/.test(text)) {
+                    numericSelection = text;
+                } else if (text.startsWith(config.PREFIX)) {
                     const parts = text.slice(config.PREFIX.length).trim().split(/\s+/);
                     command = parts[0].toLowerCase();
                     args = parts.slice(1);
@@ -756,6 +762,16 @@ function setupCommandHandlers(socket, number) {
             }
 
             if (!command) {
+                if (numericSelection) {
+                    const menuPlugin = plugins.get('menu');
+                    if (menuPlugin && typeof menuPlugin.handleNumber === 'function') {
+                        try {
+                            await menuPlugin.handleNumber(socket, msg, numericSelection);
+                        } catch (menuError) {
+                            console.error('BELTAH: Numbered menu selection failed:', menuError);
+                        }
+                    }
+                }
                 if (config.AUTO_TYPING === 'true') {
                     await socket.sendPresenceUpdate('paused', from);
                 }
