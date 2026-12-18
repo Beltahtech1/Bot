@@ -43,7 +43,7 @@ module.exports = {
       '╰━━━━━━━━━━━━━━━━━━━━━━━━━━━━┈⊷',
       '',
       '> Live server diagnostics • BELTAH TECH'
-    ].join('\\n');
+    ].join('\n');
 
     try {
       await sock.sendMessage(chat, { image: { url: STATUS_IMAGE }, caption }, { quoted: msg });
