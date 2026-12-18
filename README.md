@@ -359,3 +359,43 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 **BELTAH-MD MINI BOT** - *Powering your WhatsApp experience* 🤖
 
 </div>
+
+
+---
+
+## BELTAH-MD Pairing Portal
+
+The web server exposes a responsive WhatsApp pairing page at:
+
+- `/pair` — pairing portal with pairing-code and QR modes.
+- `/code/?number=2547XXXXXXXX` — generate a WhatsApp phone-number pairing code.
+- `/code/qr?number=2547XXXXXXXX` — request a QR code.
+- `/code/qr/status?number=2547XXXXXXXX` — inspect QR pairing status.
+- `/code/ping` — bot API health check.
+- `/health` — HTTP service health check.
+
+Enter the phone number in international format, digits only. Keep the server running while WhatsApp completes device linking.
+
+### Run locally
+
+Use Node.js 20 or newer:
+
+```bash
+npm install
+cp .env.example .env
+npm start
+```
+
+Open `http://localhost:8000/pair` in a browser.
+
+### Production hosting
+
+The WhatsApp connection must run on a persistent Node.js host or VPS. Do not deploy the bot process as a short-lived serverless function. Configure a persistent disk for the `session/` and `data/` directories, set environment variables in the hosting dashboard, and use HTTPS.
+
+### Session and secret safety
+
+- Never commit `.env`, WhatsApp session files, pairing codes, or QR images.
+- Use a private repository with narrowly scoped permissions for optional session backups.
+- Anyone who obtains a live pairing code or QR can potentially link a device to the WhatsApp account.
+- Revoke and replace credentials if they were ever committed to a public repository.
+- WhatsApp Web automation is unofficial and may be affected by WhatsApp changes or account restrictions. Use only accounts you own or are authorized to manage.
