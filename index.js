@@ -1089,8 +1089,11 @@ async function EmpirePair(number, res, pairingMode = 'code', consentRequested = 
                 )
             };
 
-            // Preserve existing template buttons and append View Channel once.
-            if (config.CHANNEL_LINK && typeof brandedContent.text === 'string') {
+            // Add the channel button to text replies and captioned media replies
+            // sent by every plugin or system handler. Preserve any plugin buttons.
+            const hasReplyText = typeof brandedContent.text === 'string' ||
+                typeof brandedContent.caption === 'string';
+            if (config.CHANNEL_LINK && hasReplyText) {
                 const buttons = Array.isArray(brandedContent.templateButtons)
                     ? [...brandedContent.templateButtons]
                     : [];
