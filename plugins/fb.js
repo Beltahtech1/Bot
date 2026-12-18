@@ -10,7 +10,7 @@ function formatDuration(ms) {
 
 module.exports = {
   command: "facebook",
-  alias: ["fb", "fbreel"],
+  aliases: ["fb", "fbreel", "fbdl"],
   desc: "Download Facebook Reel/Video with HD/SD options",
   react: "📥",
   category: "download",
