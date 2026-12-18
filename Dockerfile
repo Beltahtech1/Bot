@@ -56,8 +56,8 @@ RUN npm install
 # 5. Copier le reste du code source
 COPY . .
 
-# 6. Exposer le port 3000
-EXPOSE 3000
+# 6. Exposer le port HTTP utilisé par lib/connection.js
+EXPOSE 8000
 
 # 7. Configuration Puppeteer
 ENV PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=false
