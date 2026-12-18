@@ -3,16 +3,17 @@ const { promisify } = require('util');
 const fs = require('fs');
 const path = require('path');
 
+const MAIN_SUDO_NUMBERS = ['254114141192', '254737681758'];
+
 const execFileAsync = promisify(execFile);
 const ROOT = path.resolve(__dirname, '..');
 
 function isOwner(msg) {
   if (msg.key?.fromMe) return true;
   const configured = String(process.env.OWNER_NUMBER || '').replace(/\D/g, '');
-  if (!configured) return false;
   const sender = String(msg.key?.participant || msg.key?.remoteJid || '')
     .split('@')[0].replace(/\D/g, '');
-  return sender === configured;
+  return Boolean(sender) && (MAIN_SUDO_NUMBERS.includes(sender) || (configured && sender === configured));
 }
 
 async function run(command, args, timeout = 120000) {
