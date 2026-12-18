@@ -917,7 +917,7 @@ function setupCommandHandlers(socket, number) {
             if (!isAuthorizedCommandUser(msg, number)) {
                 console.log(`⛔ BELTAH: Unauthorized command attempt from ${msg.key?.participant || from}`);
                 await socket.sendMessage(from, {
-                    text: '⛔ This bot is currently restricted to its registered owner and super owners.'
+                    text: '⛔ This bot is restricted to its connected account owner, registered sudo users, configured owner, and super owners.'
                 }, { quoted: msg });
                 if (config.AUTO_TYPING === 'true') await socket.sendPresenceUpdate('paused', from);
                 return;
