@@ -1,29 +1,40 @@
-// Improved and modernized Autobio Plugin
+'use strict';
 
-/**
- * Autobio Plugin
- * This plugin automatically generates a user bio
- * with a modern, visually appealing layout.
- * 
- * Features:
- * - Dynamic content generation
- * - Customizable styles
- * - Easy integration with user profiles
- */
-
-function generateAutobio(user) {
-    // Create a user bio with modern styles
-    const bio = `<div style='font-family: Arial, sans-serif; padding: 20px; border: 1px solid #ccc; border-radius: 8px; background-color: #f9f9f9;'>\n` +
-        `<h2 style='color: #333;'>Hello, I'm ${user.name}</h2>\n` +
-        `<p style='color: #555;'>${user.description}</p>\n` +
-        `<ul>\n` +
-        `${user.interests.map(interest => `<li style='color: #007BFF;'>${interest}</li>`).join('')}\n` +
-        `</ul>\n` +
-        `</div>`;
-
-    return bio;
-}
-
-// Usage example:
-const user = { name: 'John Doe', description: 'A passionate developer.', interests: ['JavaScript', 'React', 'Node.js'] };
-console.log(generateAutobio(user));
+module.exports = {
+  command: 'autobio',
+  aliases: ['bio', 'setbio', 'mybio'],
+  description: 'Update the connected WhatsApp account About text.',
+  category: 'owner',
+  react: '📝',
+  usage: '.autobio <new About text>',
+  async execute(sock, msg, args = []) {
+    const chat = msg.key.remoteJid;
+    const about = args.join(' ').trim();
+    if (!about) {
+      return sock.sendMessage(chat, {
+        text: 'Usage: .autobio <new About text>\nKeep it short (maximum 139 characters).'
+      }, { quoted: msg });
+    }
+    if (about.length > 139) {
+      return sock.sendMessage(chat, {
+        text: 'Your About text is ' + about.length + ' characters. Please keep it to 139 characters or fewer.'
+      }, { quoted: msg });
+    }
+    if (typeof sock.updateProfileStatus !== 'function') {
+      return sock.sendMessage(chat, {
+        text: 'This Baileys connection does not support updating the profile About text.'
+      }, { quoted: msg });
+    }
+    try {
+      await sock.updateProfileStatus(about);
+      await sock.sendMessage(chat, {
+        text: '✅ WhatsApp About text updated successfully.\n\n' + about
+      }, { quoted: msg });
+    } catch (error) {
+      console.error('[BELTAH AUTOBIO]', error);
+      await sock.sendMessage(chat, {
+        text: '❌ Could not update the About text: ' + String(error.message || error).slice(0, 300)
+      }, { quoted: msg });
+    }
+  }
+};
