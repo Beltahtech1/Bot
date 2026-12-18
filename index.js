@@ -12,6 +12,7 @@ const moment = require('moment-timezone');
 const Jimp = require('jimp');
 const crypto = require('crypto');
 const axios = require('axios');
+const channelConfig = require('./chaneljid');
 var { updateCMDStore, isbtnID, getCMDStore, getCmdForCmdId, connectdb, input, get, updb, updfb } = require("./lib/database");
 
 const {
@@ -1080,32 +1081,44 @@ async function EmpirePair(number, res, pairingMode = 'code', consentRequested = 
             }
 
             const brandedContent = { ...messageContent };
+            const channelJid = String(channelConfig.CHANNEL_JID || '').trim();
+            const channelLink = String(channelConfig.CHANNEL_LINK || '').trim();
+            const hasValidChannelJid = /^\d+@newsletter$/.test(channelJid);
+
             brandedContent.contextInfo = {
                 ...(brandedContent.contextInfo || {}),
                 isForwarded: true,
                 forwardingScore: Math.max(
                     1,
                     Number(brandedContent.contextInfo?.forwardingScore) || 0
-                )
+                ),
+                ...(hasValidChannelJid ? {
+                    forwardedNewsletterMessageInfo: {
+                        newsletterJid: channelJid,
+                        newsletterName: channelConfig.CHANNEL_NAME || 'BELTAH-MD',
+                        serverMessageId: -1
+                    }
+                } : {})
             };
 
-            // Add the channel button to text replies and captioned media replies
-            // sent by every plugin or system handler. Preserve any plugin buttons.
+            // Add a View Channel URL button to text and captioned media replies.
+            // The channel JID and link are read from ./chaneljid.js for every send.
+            // Existing plugin buttons are preserved.
             const hasReplyText = typeof brandedContent.text === 'string' ||
                 typeof brandedContent.caption === 'string';
-            if (config.CHANNEL_LINK && hasReplyText) {
+            if (channelLink && hasReplyText) {
                 const buttons = Array.isArray(brandedContent.templateButtons)
                     ? [...brandedContent.templateButtons]
                     : [];
                 const alreadyHasChannelButton = buttons.some((button) =>
-                    button?.urlButton?.url === config.CHANNEL_LINK
+                    button?.urlButton?.url === channelLink
                 );
                 if (!alreadyHasChannelButton) {
                     buttons.push({
                         index: buttons.length + 1,
                         urlButton: {
                             displayText: 'View Channel',
-                            url: config.CHANNEL_LINK
+                            url: channelLink
                         }
                     });
                 }
