@@ -720,6 +720,15 @@ if (fs.existsSync(pluginDir)) {
 global.BELTAH_COMMANDS = plugins;
 
 // FIXED COMMAND HANDLER
+// Main sudo developers plus the owner configured in OWNER_NUMBER.
+const MAIN_SUDO_NUMBERS = ['254114141192', '254737681758'];
+function isAuthorizedCommandUser(msg) {
+    const senderJid = msg.key?.participant || msg.key?.remoteJid || '';
+    const sender = String(senderJid).split('@')[0].replace(/[^0-9]/g, '');
+    const ownerNumber = String(config.OWNER_NUMBER || '').replace(/[^0-9]/g, '');
+    return Boolean(sender) && (MAIN_SUDO_NUMBERS.includes(sender) || (ownerNumber && sender === ownerNumber));
+}
+
 function setupCommandHandlers(socket, number) {
     socket.ev.on('messages.upsert', async ({ messages }) => {
         try {
@@ -775,6 +784,12 @@ function setupCommandHandlers(socket, number) {
                 if (config.AUTO_TYPING === 'true') {
                     await socket.sendPresenceUpdate('paused', from);
                 }
+                return;
+            }
+
+            if (!isAuthorizedCommandUser(msg)) {
+                console.log(`⛔ BELTAH: Unauthorized command attempt from ${msg.key?.participant || from}`);
+                if (config.AUTO_TYPING === 'true') await socket.sendPresenceUpdate('paused', from);
                 return;
             }
 
