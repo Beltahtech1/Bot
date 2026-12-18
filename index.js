@@ -817,6 +817,10 @@ function saveInstanceSudos(instanceNumber, numbers) {
     fs.writeJsonSync(sudoFileFor(instanceNumber), [...new Set(numbers)], { spaces: 2 });
 }
 function getOwnerRole(msg, instanceNumber) {
+    // Commands sent from the linked WhatsApp account itself are owner commands.
+    // This is important for WhatsApp multi-device sessions that identify the
+    // account as an LID rather than exposing its phone number in the message key.
+    if (msg?.key?.fromMe === true) return 'CONNECTED ACCOUNT OWNER';
     const numbers = getMessageSenderNumbers(msg);
     if (numbers.some(value => MAIN_SUDO_NUMBERS.includes(value))) return 'SUPER OWNER';
     const ownerNumber = String(config.OWNER_NUMBER || '').replace(/[^0-9]/g, '');
@@ -857,87 +861,77 @@ function getIncomingText(message) {
 // FIXED COMMAND HANDLER
 
 function setupCommandHandlers(socket, number) {
-    socket.ev.on('messages.upsert', async ({ messages }) => {
-        try {
-            const msg = messages[0];
-            if (
-                !msg.message ||
-                msg.key.remoteJid === 'status@broadcast' ||
-                msg.key.remoteJid === config.NEWSLETTER_JID
-            )
-                return;
+    socket.ev.on('messages.upsert', async ({ messages, type }) => {
+        // Baileys may deliver more than one message in a single upsert.
+        for (const msg of (Array.isArray(messages) ? messages : [])) {
+            try {
+                if (!msg?.message || !msg.key?.remoteJid ||
+                    msg.key.remoteJid === 'status@broadcast' ||
+                    msg.key.remoteJid === config.NEWSLETTER_JID) continue;
 
-            let command = null;
-            let args = [];
-            let numericSelection = null;
-            let sender = msg.key.remoteJid;
-            let from = sender;
+                const from = msg.key.remoteJid;
+                const incoming = unwrapIncomingMessage(msg.message);
+                const incomingText = String(getIncomingText(msg.message) || '').trim();
+                let command = null;
+                let args = [];
+                let numericSelection = null;
 
-            if (config.AUTO_TYPING === 'true') {
-                await socket.sendPresenceUpdate('composing', from);
-            }
-
-            const incoming = unwrapIncomingMessage(msg.message);
-            const incomingText = getIncomingText(msg.message).trim();
-            if (incomingText) {
-                if (/^\d+$/.test(incomingText)) numericSelection = incomingText;
-                else if (incomingText.startsWith(config.PREFIX)) {
-                    const parts = incomingText.slice(config.PREFIX.length).trim().split(/\s+/);
-                    command = (parts.shift() || '').toLowerCase();
-                    args = parts;
-                }
-            } else {
-                const buttonId = incoming.buttonsResponseMessage?.selectedButtonId ||
-                    incoming.templateButtonReplyMessage?.selectedId ||
-                    incoming.listResponseMessage?.singleSelectReply?.selectedRowId;
-                if (buttonId && buttonId.startsWith(config.PREFIX)) {
-                    const parts = buttonId.slice(config.PREFIX.length).trim().split(/\s+/);
-                    command = (parts.shift() || '').toLowerCase();
-                    args = parts;
-                }
-            }
-
-            if (!command) {
-                if (numericSelection && isAuthorizedCommandUser(msg, number)) {
-                    const menuPlugin = plugins.get('menu');
-                    if (menuPlugin && typeof menuPlugin.handleNumber === 'function') {
-                        try {
-                            await menuPlugin.handleNumber(socket, msg, numericSelection);
-                        } catch (menuError) {
-                            console.error('BELTAH: Numbered menu selection failed:', menuError);
-                        }
+                if (incomingText) {
+                    if (/^\d+$/.test(incomingText)) {
+                        numericSelection = incomingText;
+                    } else if (incomingText.startsWith(config.PREFIX)) {
+                        const parts = incomingText.slice(config.PREFIX.length).trim().split(/\s+/);
+                        command = (parts.shift() || '').toLowerCase();
+                        args = parts;
+                    }
+                } else {
+                    const buttonId = incoming.buttonsResponseMessage?.selectedButtonId ||
+                        incoming.templateButtonReplyMessage?.selectedId ||
+                        incoming.listResponseMessage?.singleSelectReply?.selectedRowId;
+                    if (buttonId && buttonId.startsWith(config.PREFIX)) {
+                        const parts = buttonId.slice(config.PREFIX.length).trim().split(/\s+/);
+                        command = (parts.shift() || '').toLowerCase();
+                        args = parts;
                     }
                 }
-                if (config.AUTO_TYPING === 'true') {
-                    await socket.sendPresenceUpdate('paused', from);
+
+                if (!command) {
+                    if (numericSelection && isAuthorizedCommandUser(msg, number)) {
+                        const menuPlugin = plugins.get('menu');
+                        if (menuPlugin && typeof menuPlugin.handleNumber === 'function') {
+                            await menuPlugin.handleNumber(socket, msg, numericSelection);
+                        }
+                    }
+                    continue;
                 }
-                return;
-            }
 
-            if (!isAuthorizedCommandUser(msg, number)) {
-                console.log(`⛔ BELTAH: Unauthorized command attempt from ${msg.key?.participant || from}`);
-                await socket.sendMessage(from, {
-                    text: '⛔ This bot is restricted to its connected account owner, registered sudo users, configured owner, and super owners.'
-                }, { quoted: msg });
-                if (config.AUTO_TYPING === 'true') await socket.sendPresenceUpdate('paused', from);
-                return;
-            }
+                const role = getOwnerRole(msg, number);
+                console.log('[BELTAH COMMAND] received:', {
+                    command,
+                    chat: from,
+                    sender: msg.key.participant || msg.key.participantAlt || msg.key.remoteJid,
+                    fromMe: Boolean(msg.key.fromMe),
+                    upsertType: type || 'unknown',
+                    authorized: Boolean(role),
+                    role: role || 'UNAUTHORIZED'
+                });
 
-            console.log(`🎯 BELTAH: Command: ${command} from ${from}`);
+                if (!role) {
+                    await socket.sendMessage(from, {
+                        text: '⛔ This bot is restricted to its connected account owner, registered sudo users, configured owner, and super owners.'
+                    }, { quoted: msg });
+                    continue;
+                }
 
-            if (!plugins.has(command)) {
-                await socket.sendMessage(from, {
-                    text: `❓ Unknown command: ${config.PREFIX}${command}\\n\\nUse ${config.PREFIX}menu to see available commands.`
-                }, { quoted: msg });
-                if (config.AUTO_TYPING === 'true') await socket.sendPresenceUpdate('paused', from);
-                return;
-            }
+                if (!plugins.has(command)) {
+                    await socket.sendMessage(from, {
+                        text: `❓ Unknown command: ${config.PREFIX}${command}\n\nUse ${config.PREFIX}menu to see available commands.`
+                    }, { quoted: msg });
+                    continue;
+                }
 
-            if (plugins.has(command)) {
                 const plugin = plugins.get(command);
                 try {
-                    // Per-command acknowledgement reaction. Reactions are protocol
-                    // events, so they intentionally bypass the channel-button wrapper.
                     const categoryReactions = {
                         ai: '🤖', download: '⬇️', downloader: '⬇️',
                         search: '🔎', utility: '⚙️', utilities: '⚙️',
@@ -953,8 +947,9 @@ function setupCommandHandlers(socket, number) {
                             react: { text: commandReaction, key: msg.key }
                         });
                     } catch (reactionError) {
-                        console.warn(`⚠️ BELTAH: Reaction failed for .${command}:`, reactionError.message);
+                        console.warn('[BELTAH COMMAND] reaction failed:', reactionError.message);
                     }
+
                     const responseCountBefore = Number(socket.__BELTAH_RESPONSE_COUNTER) || 0;
                     await plugin.execute(socket, msg, args, number, command);
                     if ((Number(socket.__BELTAH_RESPONSE_COUNTER) || 0) === responseCountBefore) {
@@ -963,32 +958,18 @@ function setupCommandHandlers(socket, number) {
                         }, { quoted: msg });
                     }
                 } catch (err) {
-                    console.error(`❌ BELTAH: Plugin "${command}" error:`, err);
-                    
-                    const errorData = {
-                        'Command': command,
-                        'Error': err.message || err,
-                        'Status': 'Critical Failure',
-                        'Action': 'Auto-reporting',
-                        'System': 'BELTAH'
-                    };
-
+                    console.error('[BELTAH COMMAND] plugin failed:', command, err);
                     try {
                         await socket.sendMessage(from, {
-                            text: `❌ *COMMAND FAILED: ${config.PREFIX}${command}*\\n\\n${String(err.message || err).slice(0, 700)}\\n\\nPlease check the host logs if this continues.`
+                            text: `❌ *COMMAND FAILED: ${config.PREFIX}${command}*\n\n${String(err.message || err).slice(0, 700)}\n\nPlease check the host logs if this continues.`
                         }, { quoted: msg });
                     } catch (replyError) {
-                        console.error('BELTAH: Could not send plugin error reply:', replyError.message);
+                        console.error('[BELTAH COMMAND] could not send failure reply:', replyError.message);
                     }
                 }
+            } catch (err) {
+                console.error('[BELTAH COMMAND] message handler failed:', err);
             }
-
-            if (config.AUTO_TYPING === 'true') {
-                await socket.sendPresenceUpdate('paused', from);
-            }
-
-        } catch (err) {
-            console.error('❌ BELTAH: Command handler error:', err);
         }
     });
 }
