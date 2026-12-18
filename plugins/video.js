@@ -34,7 +34,7 @@ module.exports = {
       const result = apiRes.result.media;
 
       const caption = `*⟪════════ ♢.✰.♢ ════════⟫*
-*SILVA VIDEO NAME*
+*BELTAH-MD VIDEO NAME*
 *${data.title}*
 
 *👑 LINK :❯ ${data.url}*
