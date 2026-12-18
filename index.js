@@ -754,6 +754,17 @@ function setupCommandHandlers(socket, number) {
             if (plugins.has(command)) {
                 const plugin = plugins.get(command);
                 try {
+                    // Per-command acknowledgement reaction. Reactions are protocol
+                    // events, so they intentionally bypass the channel-button wrapper.
+                    if (typeof plugin.react === 'string' && plugin.react.trim()) {
+                        try {
+                            await socket.sendMessage(from, {
+                                react: { text: plugin.react.trim(), key: msg.key }
+                            });
+                        } catch (reactionError) {
+                            console.warn(`⚠️ BELTAH: Reaction failed for .${command}:`, reactionError.message);
+                        }
+                    }
                     await plugin.execute(socket, msg, args, number);
                 } catch (err) {
                     console.error(`❌ BELTAH: Plugin "${command}" error:`, err);
