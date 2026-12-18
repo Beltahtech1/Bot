@@ -1692,7 +1692,25 @@ router.get('/qr/status', (req, res) => {
     return res.json({ status: session.status, qr: session.qr || null, updatedAt: session.updatedAt });
 });
 
-router.get('/active', (req, res) => {
+function requireAdminApi(req, res, next) {
+    const expected = String(process.env.ADMIN_API_TOKEN || '');
+    const authorization = String(req.get('authorization') || '');
+    const supplied = authorization.startsWith('Bearer ')
+        ? authorization.slice(7).trim()
+        : String(req.get('x-admin-token') || '');
+    if (!expected) {
+        return res.status(503).json({ error: 'Admin API is disabled. Configure ADMIN_API_TOKEN to enable this endpoint.' });
+    }
+    const expectedBuffer = Buffer.from(expected);
+    const suppliedBuffer = Buffer.from(supplied);
+    if (expectedBuffer.length !== suppliedBuffer.length ||
+        !crypto.timingSafeEqual(expectedBuffer, suppliedBuffer)) {
+        return res.status(401).json({ error: 'Unauthorized admin API request.' });
+    }
+    return next();
+}
+
+router.get('/active', requireAdminApi, (req, res) => {
     const activeData = {
         'System': 'BELTAH',
         'Active Instances': activeSockets.size,
@@ -1715,7 +1733,7 @@ router.get('/ping', (req, res) => {
     res.status(200).send(pingData);
 });
 
-router.get('/connect-all', async (req, res) => {
+router.get('/connect-all', requireAdminApi, async (req, res) => {
     try {
         if (!fs.existsSync(NUMBER_LIST_PATH)) {
             return res.status(404).send({ error: 'No numbers configured for BELTAH' });
