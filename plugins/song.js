@@ -40,11 +40,11 @@ module.exports = {
       }
 
       // 🔹 Song info card
-      const caption = `*SILVA AUDIO INFO*
+      const caption = `*BELTAH-MD AUDIO INFO*
 *NAME :❯ ${meta.title}*
 *CHANNEL :❯ ${meta.channel}*
 *TIME :❯ * ${meta.duration}*
-*SILVA WHATSAPP BOT*`;
+*BELTAH-MD WHATSAPP BOT*`;
 
       // 🖼️ Send thumbnail + info
       if (buffer) {
