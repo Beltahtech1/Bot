@@ -1710,15 +1710,23 @@ function requireAdminApi(req, res, next) {
     return next();
 }
 
-router.get('/active', requireAdminApi, (req, res) => {
-    const activeData = {
+// Public dashboard endpoint exposes only aggregate health, never linked phone numbers.
+router.get('/active', (req, res) => {
+    res.status(200).send({
+        'System': 'BELTAH',
+        'Active Instances': activeSockets.size,
+        'Uptime': moment.utc(process.uptime() * 1000).format("HH:mm:ss")
+    });
+});
+
+// Detailed session identifiers require the optional admin API token.
+router.get('/active/details', requireAdminApi, (req, res) => {
+    res.status(200).send({
         'System': 'BELTAH',
         'Active Instances': activeSockets.size,
         'Numbers': Array.from(activeSockets.keys()),
         'Uptime': moment.utc(process.uptime() * 1000).format("HH:mm:ss")
-    };
-    
-    res.status(200).send(activeData);
+    });
 });
 
 router.get('/ping', (req, res) => {
