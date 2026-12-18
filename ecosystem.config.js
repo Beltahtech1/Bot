@@ -15,7 +15,8 @@ module.exports = {
     env: {
       NODE_ENV: 'production',
       PORT: '8000',
-      SESSION_BASE_PATH: path.join(__dirname, 'session')
+      SESSION_BASE_PATH: path.join(__dirname, 'session'),
+      DATA_DIR: path.join(__dirname, 'data')
     }
   }]
 };
