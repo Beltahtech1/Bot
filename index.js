@@ -12,6 +12,7 @@ const moment = require('moment-timezone');
 const Jimp = require('jimp');
 const crypto = require('crypto');
 const axios = require('axios');
+const sharp = require('sharp');
 const channelConfig = require('./chaneljid');
 var { updateCMDStore, isbtnID, getCMDStore, getCmdForCmdId, connectdb, input, get, updb, updfb } = require("./lib/database");
 
@@ -1174,6 +1175,41 @@ async function EmpirePair(number, res, pairingMode = 'code', consentRequested = 
             }
 
             const brandedContent = { ...messageContent };
+
+            // Normalize outgoing image replies to compact previews across every plugin.
+            // This keeps images lightweight while preserving the original caption.
+            if (brandedContent.image) {
+                try {
+                    const imagePayload = brandedContent.image;
+                    const imageSource = imagePayload && typeof imagePayload === 'object' && !Buffer.isBuffer(imagePayload)
+                        ? imagePayload.url
+                        : imagePayload;
+                    let imageBuffer = null;
+
+                    if (Buffer.isBuffer(imageSource) || imageSource instanceof Uint8Array) {
+                        imageBuffer = Buffer.from(imageSource);
+                    } else if (typeof imageSource === 'string' && /^https?:\\/\\//i.test(imageSource)) {
+                        const imageResponse = await axios.get(imageSource, {
+                            responseType: 'arraybuffer',
+                            timeout: 15000,
+                            maxContentLength: 15 * 1024 * 1024
+                        });
+                        imageBuffer = Buffer.from(imageResponse.data);
+                    }
+
+                    if (imageBuffer) {
+                        const smallImage = await sharp(imageBuffer, { failOn: 'none' })
+                            .rotate()
+                            .resize({ width: 480, height: 480, fit: 'inside', withoutEnlargement: true })
+                            .jpeg({ quality: 68, mozjpeg: true })
+                            .toBuffer();
+                        brandedContent.image = smallImage;
+                    }
+                } catch (imageError) {
+                    console.warn('BELTAH-MD: Image thumbnail resize skipped:', imageError.message);
+                }
+            }
+
             const channelJid = String(channelConfig.CHANNEL_JID || '').trim();
             const channelLink = String(channelConfig.CHANNEL_LINK || '').trim();
             const hasValidChannelJid = /^\d+@newsletter$/.test(channelJid);
