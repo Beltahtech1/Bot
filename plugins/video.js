@@ -1,84 +1,62 @@
+const yts = require('yt-search');
+const { getYouTubeMP4 } = require('../lib/downloaders/youtube');
+
+function safeFileName(value) {
+  return String(value || 'BELTAH-MD Video')
+    .replace(/[\\/:*?"<>|\u0000-\u001f]/g, '')
+    .trim()
+    .slice(0, 90) || 'BELTAH-MD Video';
+}
+
 module.exports = {
   command: 'video',
-  alias: ["ytmp4","mp4","ytv","vi","v","vid","vide","videos","ytvi","ytvid","ytvide","ytvideos","searchyt","download","get","need","search"],
-  description: "Download YouTube MP4",
-  category: "download",
-  react: "🥺",
-  usage: ".video <video name>",
+  alias: ['ytmp4', 'mp4', 'ytv', 'vid', 'ytvid', 'ytvideo', 'ytvideos'],
+  description: 'Download YouTube videos as MP4',
+  category: 'download',
+  react: '🎬',
+  usage: '.video <video name or YouTube link>',
   execute: async (socket, msg, args) => {
     const sender = msg.key.remoteJid;
-    const text = args.join(" ");
+    const query = args.join(' ').trim();
 
-    if (!text) {
-      return await socket.sendMessage(sender, { text: "*IF YOU WANT TO DOWNLOAD ANY VIDEO 🥺*\n*THEN WRITE LIKE THIS 😇*\n\n*VIDEO ❮YOUR VIDEO NAME❯*\n\n*JUST TYPE THE COMMAND ❮VIDEO❯ AND THEN WRITE THE NAME OF THE VIDEO ☺️ THE VIDEO WILL BE DOWNLOADED AND SENT HERE 🥰💞*" }, { quoted: msg });
+    if (!query) {
+      return socket.sendMessage(sender, {
+        text: '*YOUTUBE MP4 DOWNLOADER*\n\nUse: .video <video name or YouTube link>\nAliases: .mp4, .ytmp4'
+      }, { quoted: msg });
     }
 
-    const yts = require('yt-search');
-    const axios = require('axios');
-
     try {
-      const search = await yts(text);
-      if (!search.videos.length) return await socket.sendMessage(sender, { text: "*MUJHE APKI VIDEO NAHI MIL RAHI SORRY 🥺❤️*" }, { quoted: msg });
-
-      const data = search.videos[0];
-      const ytUrl = data.url;
-
-      // Replace 'APIKEY' with your actual API key
-      const api = `https://gtech-api-xtp1.onrender.com/api/video/yt?apikey=APIKEY&url=${encodeURIComponent(ytUrl)}`;
-      const { data: apiRes } = await axios.get(api);
-
-      if (!apiRes?.status || !apiRes.result?.media?.video_url) {
-        return await socket.sendMessage(sender, { text: "*YOUR VIDEO IS NOT DOWNLOADING 🥺*\n*PLEASE TRY AGAIN ☺️*" }, { quoted: msg });
+      let searchResult;
+      if (/^(https?:\/\/)?(www\.|m\.)?(youtube\.com|youtu\.be)\//i.test(query) || /^[a-zA-Z0-9_-]{11}$/.test(query)) {
+        searchResult = await yts(query.startsWith('http') ? query : `https://www.youtube.com/watch?v=${query}`);
+      } else {
+        searchResult = await yts(query);
       }
 
-      const result = apiRes.result.media;
+      const video = searchResult.videos?.[0];
+      if (!video) {
+        return socket.sendMessage(sender, { text: 'No matching YouTube video was found. Try another title or link.' }, { quoted: msg });
+      }
 
-      const caption = `*⟪════════ ♢.✰.♢ ════════⟫*
-*BELTAH-MD VIDEO NAME*
-*${data.title}*
+      const result = await getYouTubeMP4(video.url);
+      if (result.error || !result.downloadLink) {
+        throw new Error(result.error || 'The MP4 download link could not be generated.');
+      }
 
-*👑 LINK :❯ ${data.url}*
-*👑 VIEWS :❯ ${data.views}*
-*👑 TIME :❯ ${data.timestamp}*
+      const title = safeFileName(video.title);
+      const caption = `*BELTAH-MD | YOUTUBE VIDEO*\n\n*TITLE:* ${video.title}\n*CHANNEL:* ${video.author?.name || 'Unknown'}\n*DURATION:* ${video.timestamp || 'Unknown'}\n*VIEWS:* ${Number(video.views || 0).toLocaleString()}\n*SOURCE:* ${video.url}\n\nSending your MP4 video...`;
 
-*👑 IMPORTANT TOPIC 👑*
-*FIRST MENTION MY MESSAGE 😫 IF YOU WANT THE SIMPLE VIDEO TYPE ❮1❯ ☺️ AND IF YOU WANT THE VIDEO AS A FILE TYPE ❮2❯ 😇*
-
-*❮1❯ MP4 VIDEO*
-*❮2❯ FILE VIDEO*
-*⟪════════ ♢.✰.♢ ════════⟫*
-`;
-
-      const sentMsg = await socket.sendMessage(sender, { image: { url: result.thumbnail }, caption }, { quoted: msg });
-      const messageID = sentMsg.key.id;
-
-      socket.ev.on("messages.upsert", async (msgData) => {
-        const receivedMsg = msgData.messages[0];
-        if (!receivedMsg?.message) return;
-
-        const receivedText = receivedMsg.message.conversation || receivedMsg.message.extendedTextMessage?.text;
-        const isReplyToBot = receivedMsg.message.extendedTextMessage?.contextInfo?.stanzaId === messageID;
-        const senderID = receivedMsg.key.remoteJid;
-
-        if (isReplyToBot) {
-          switch (receivedText.trim()) {
-            case "1":
-              await socket.sendMessage(senderID, { video: { url: result.video_url }, mimetype: "video/mp4" }, { quoted: receivedMsg });
-              break;
-
-            case "2":
-              await socket.sendMessage(senderID, { document: { url: result.video_url }, mimetype: "video/mp4", fileName: `${data.title}.mp4` }, { quoted: receivedMsg });
-              break;
-
-            default:
-              await socket.sendMessage(senderID, { text: "*PLEASE REPLY WITH 1 OR 2 🥺*\n*CHOOSE YOUR OPTION 💫!*" }, { quoted: receivedMsg });
-          }
-        }
-      });
-
+      await socket.sendMessage(sender, {
+        video: { url: result.downloadLink },
+        mimetype: 'video/mp4',
+        fileName: `${title}.mp4`,
+        caption
+      }, { quoted: msg });
     } catch (error) {
-      console.error("Video download error:", error);
-      await socket.sendMessage(sender, { text: "*VIDEO DID NOT DOWNLOAD 😔*\n*PLEASE TRY AGAIN 💫*" }, { quoted: msg });
+      console.error('BELTAH YouTube MP4 error:', error.message);
+      await socket.sendMessage(sender, {
+        text: `*MP4 DOWNLOAD FAILED*\n\n${error.message}\n\nPlease try again with another YouTube link or title.`
+      }, { quoted: msg });
     }
   }
 };
