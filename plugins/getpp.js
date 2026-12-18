@@ -42,13 +42,13 @@ module.exports = {
       // Send the profile picture with caption and context info
       await socket.sendMessage(sender, {
         image: { url: ppUrl },
-        caption: `📌 Profile picture of +${args[0].replace(/[^0-9]/g, "")}\n👤 Name: ${userName}\n\n> MINI SILVA MD`,
+        caption: `📌 Profile picture of +${args[0].replace(/[^0-9]/g, "")}\n👤 Name: ${userName}\n\n> MINI BELTAH-MD MD`,
         contextInfo: {
           forwardingScore: 999,
           isForwarded: true,
           forwardedNewsletterMessageInfo: {
             newsletterJid: '120363200367779016@newsletter',
-            newsletterName: 'SILVA SPY',
+            newsletterName: 'BELTAH-MD SPY',
             serverMessageId: 143
           }
         }
