@@ -709,7 +709,7 @@ const COMMAND_ALIASES = {
 };
 
 function registerPluginCommand(name, plugin, file) {
-    const key = String(name || '').trim().toLowerCase().replace(/^\\./, '');
+    const key = String(name || '').trim().toLowerCase().replace(/^\./, '');
     if (!key) return;
     const existing = plugins.get(key);
     if (existing && existing !== plugin) {
