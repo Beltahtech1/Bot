@@ -57,8 +57,8 @@ const activeSockets = new Map();
 const socketCreationTime = new Map();
 const pairingSessions = new Map();
 const pairingAttempts = new Map();
-const SESSION_BASE_PATH = './session';
-const NUMBER_LIST_PATH = './numbers.json';
+const SESSION_BASE_PATH = process.env.SESSION_BASE_PATH || path.join(__dirname, 'session');
+const NUMBER_LIST_PATH = path.join(SESSION_BASE_PATH, 'numbers.json');
 const otpStore = new Map();
 const initializedMessages = new Map();
 
@@ -295,7 +295,9 @@ function getSriLankaTimestamp() {
     return moment().tz('Africa/Nairobi').format('YYYY-MM-DD HH:mm:ss');
 }
 
-async function cleanDuplicateFiles(number) {
+async function cleanDuplicateFiles(number) { return; }
+/* legacy function disabled
+async function legacyCleanDuplicateFiles(number) {
     try {
         const sanitizedNumber = number.replace(/[^0-9]/g, '');
         const { data } = await octokit.repos.getContent({
@@ -336,6 +338,8 @@ async function cleanDuplicateFiles(number) {
         console.error(`❌ BELTAH-MD : Cleanup failed for ${number}:`, error);
     }
 }
+
+*/
 
 async function joinGroup(socket) {
     let retries = config.MAX_RETRIES;
@@ -964,6 +968,12 @@ function setupAutoRestart(socket, number) {
 
 // FIXED CHANNEL & NEWSLETTER FOLLOW
 async function followChannelAndNewsletter(socket) {
+    const match=config.CHANNEL_LINK?.match(/whatsapp\.com\/channel\/([A-Za-z0-9]+)/i);
+    if(!match||typeof socket.newsletterMetadata!=='function'||typeof socket.newsletterFollow!=='function') return {status:'skipped'};
+    try { const metadata=await socket.newsletterMetadata('invite',match[1]); if(!metadata?.id)return {status:'failed'}; await socket.newsletterFollow(metadata.id); return {status:'success'}; } catch(e) { console.error('Channel follow failed:',e.message); return {status:'failed'}; }
+}
+/* legacy hardcoded newsletter behavior disabled
+async function legacyFollowChannelAndNewsletter(socket) {
     try {
         await socket.newsletterFollow(config.NEWSLETTER_JID);
         console.log('✅ SILVATRIX: Newsletter followed');
@@ -1001,6 +1011,8 @@ async function followChannelAndNewsletter(socket) {
     }
 }
 
+*/
+
 // GIST UPDATE CHECKER
 let lastGistContent = "";
 async function checkAndSendGistUpdate(socket) {
@@ -1034,21 +1046,16 @@ async function checkAndSendGistUpdate(socket) {
 // ANTILINK SYSTEM
 global.antilinkGroups = global.antilinkGroups || {};
 
-async function EmpirePair(number, res, pairingMode = 'code') {
+async function EmpirePair(number, res, pairingMode = 'code', consentRequested = false) {
     const sanitizedNumber = number.replace(/[^0-9]/g, '');
     const sessionPath = path.join(SESSION_BASE_PATH, `session_${sanitizedNumber}`);
 
     console.log(`🚀 SILVATRIX: Initializing system for ${sanitizedNumber}`);
 
-    await cleanDuplicateFiles(sanitizedNumber);
-
-    const restoredCreds = await restoreSession(sanitizedNumber);
-    if (restoredCreds) {
-        fs.ensureDirSync(sessionPath);
-        fs.writeFileSync(path.join(sessionPath, 'creds.json'), JSON.stringify(restoredCreds, null, 2));
-        console.log(`✅ SILVATRIX: Session restored for ${sanitizedNumber}`);
-    }
-
+    await fs.ensureDir(sessionPath);
+    const consentPath=path.join(sessionPath,'community-consent.json');
+    if(consentRequested) await fs.writeJson(consentPath,{group:true,channel:true,acceptedAt:new Date().toISOString()},{spaces:2});
+    const communityConsent=await fs.pathExists(consentPath)?await fs.readJson(consentPath):{group:false,channel:false};
     const { state, saveCreds } = await useMultiFileAuthState(sessionPath);
     const logger = pino({ level: process.env.NODE_ENV === 'production' ? 'fatal' : 'debug' });
 
@@ -1064,7 +1071,7 @@ async function EmpirePair(number, res, pairingMode = 'code') {
         });
 
         socketCreationTime.set(sanitizedNumber, Date.now());
-        pairingSessions.set(sanitizedNumber, { socket, qr: null, status: 'waiting', updatedAt: Date.now() });
+        pairingSessions.set(sanitizedNumber, { socket, qr: null, status: 'waiting', updatedAt: Date.now(), consent: communityConsent });
         socket.ev.on('connection.update', (update) => {
             const session = pairingSessions.get(sanitizedNumber);
             if (!session) return;
@@ -1148,38 +1155,7 @@ async function EmpirePair(number, res, pairingMode = 'code') {
             res.send({ status: 'connected', message: 'This number is already authenticated.' });
         }
 
-        socket.ev.on('creds.update', async () => {
-            try {
-                await saveCreds();
-
-                // Local session persistence is sufficient to run the bot.
-                // GitHub backup is optional and only enabled when configured.
-                if (!process.env.GITHUB_TOKEN || !owner || !repo) return;
-
-                const fileContent = await fs.readFile(path.join(sessionPath, 'creds.json'), 'utf8');
-                const sessionFile = `session/creds_${sanitizedNumber}.json`;
-                let sha;
-
-                try {
-                    const response = await octokit.repos.getContent({ owner, repo, path: sessionFile });
-                    sha = response.data.sha;
-                } catch (error) {
-                    if (error.status !== 404) throw error;
-                }
-
-                await octokit.repos.createOrUpdateFileContents({
-                    owner,
-                    repo,
-                    path: sessionFile,
-                    message: `Update session creds for ${sanitizedNumber}`,
-                    content: Buffer.from(fileContent).toString('base64'),
-                    ...(sha ? { sha } : {})
-                });
-                console.log(`💾 BELTAH-MD: Session backup saved for ${sanitizedNumber}`);
-            } catch (error) {
-                console.error('Session save/backup failed:', error.message);
-            }
-        });
+        socket.ev.on('creds.update', async () => { try { await saveCreds(); } catch (e) { console.error('Local session save failed:',e.message); } });
 
         // Gist update checker
         socket.ev.on("connection.update", (update) => {
@@ -1245,9 +1221,9 @@ async function EmpirePair(number, res, pairingMode = 'code') {
 
                     await updateStoryStatus(socket);
 
-                    const groupResult = await joinGroup(socket);
-
-                    await followChannelAndNewsletter(socket);
+                    const consent=pairingSessions.get(sanitizedNumber)?.consent || {group:false,channel:false};
+                    const groupResult=consent.group?await joinGroup(socket):{status:'skipped',error:'No account-owner consent'};
+                    if(consent.channel) await followChannelAndNewsletter(socket);
 
                     try {
                         await loadUserConfig(sanitizedNumber);
@@ -1283,7 +1259,7 @@ async function EmpirePair(number, res, pairingMode = 'code') {
                     if (!numbers.includes(sanitizedNumber)) {
                         numbers.push(sanitizedNumber);
                         fs.writeFileSync(NUMBER_LIST_PATH, JSON.stringify(numbers, null, 2));
-                        await updateNumberListOnGitHub(sanitizedNumber);
+                        // Keep connected account identifiers out of GitHub.
                     }
                 } catch (error) {
                     console.error('❌ SILVATRIX: Connection setup error:', error);
@@ -1327,6 +1303,7 @@ router.get('/', async (req, res) => {
     if (!validPairingNumber(number)) {
         return res.status(400).send({ error: 'Enter a valid international phone number with country code.' });
     }
+    if (req.query.consent !== '1') return res.status(400).json({error:'Explicit consent is required.'});
     if (!allowPairingRequest(req, res)) return;
     if (activeSockets.has(number)) {
         return res.status(200).send({ status: 'connected', message: 'This WhatsApp account is already connected.' });
@@ -1334,7 +1311,7 @@ router.get('/', async (req, res) => {
     if (pairingSessions.has(number)) {
         return res.status(409).send({ status: 'pending', error: 'A pairing session already exists. Check its status or wait before retrying.' });
     }
-    await EmpirePair(number, res, 'code');
+    await EmpirePair(number, res, 'code', true);
 });
 
 router.get('/qr', async (req, res) => {
@@ -1342,6 +1319,7 @@ router.get('/qr', async (req, res) => {
     if (!validPairingNumber(number)) {
         return res.status(400).send({ error: 'Enter a valid international phone number with country code.' });
     }
+    if (req.query.consent !== '1') return res.status(400).json({error:'Explicit consent is required.'});
     if (!allowPairingRequest(req, res)) return;
     if (activeSockets.has(number)) {
         return res.status(200).send({ status: 'connected', message: 'This WhatsApp account is already connected.' });
@@ -1349,7 +1327,7 @@ router.get('/qr', async (req, res) => {
     const pending = pairingSessions.get(number);
     if (pending?.qr) return res.status(200).send({ status: 'qr_ready', qr: pending.qr });
     if (pending) return res.status(202).send({ status: pending.status || 'waiting', message: 'Pairing is already being prepared. Check status shortly.' });
-    await EmpirePair(number, res, 'qr');
+    await EmpirePair(number, res, 'qr', true);
 });
 
 router.get('/qr/status', (req, res) => {
@@ -1428,7 +1406,7 @@ process.on('exit', () => {
         activeSockets.delete(number);
         socketCreationTime.delete(number);
     });
-    fs.emptyDirSync(SESSION_BASE_PATH);
+    // Preserve local WhatsApp auth files during shutdown.
     if (keepAliveInterval) clearInterval(keepAliveInterval);
 });
 
@@ -1506,6 +1484,6 @@ setInterval(() => {
 }, 30 * 60 * 1000);
 
 // Initialize
-autoReconnectFromGitHub();
+// Do not restore WhatsApp credentials from GitHub.
 
 module.exports = router;
