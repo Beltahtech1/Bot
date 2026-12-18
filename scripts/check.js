@@ -76,3 +76,7 @@ if (failed) {
 } else {
   console.log('BELTAH-MD validation passed.');
 }
+
+// A legacy plugin may create timers or keep-alive handles while being required.
+// This checker is a one-shot validation process, so close it after all checks.
+process.exit(failed ? 1 : 0);
