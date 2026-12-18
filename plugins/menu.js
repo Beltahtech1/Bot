@@ -134,7 +134,7 @@ async function handleNumber(socket, msg, rawNumber) {
 
 module.exports = {
     command: 'menu',
-    aliases: ['commands', 'list', 'allmenu', 'help'],
+    aliases: ['commands', 'list', 'allmenu'],
     description: 'Show the branded image menu with live command categories.',
     category: 'main',
     react: '📖',
