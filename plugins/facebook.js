@@ -76,7 +76,7 @@ module.exports = {
 │  ⚠️ *ɴᴏᴛᴇ:* ᴀᴜᴅɪᴏ ᴏɴʟʏ ᴏᴘᴛɪᴏɴ ɪꜱ ᴄᴜʀʀᴇɴᴛʟʏ ᴜɴᴀᴠᴀɪʟᴀʙʟᴇ ꜰᴏʀ ꜰᴀᴄᴇʙᴏᴏᴋ ᴠɪᴅᴇᴏꜱ.
 │  
 ╰───────────────⭓
-● ᴍɪɴɪ silva ʙᴏᴛ ●`;
+● ᴍɪɴɪ BELTAH-MD ʙᴏᴛ ●`;
 
       const previewUrl = "https://files.catbox.moe/5uli5p.jpeg";
 
@@ -104,7 +104,7 @@ module.exports = {
               if (!hdVideo) return socket.sendMessage(from, { text: "❌ HD video not available." }, { quoted: mek });
               await socket.sendMessage(from, {
                 video: { url: hdVideo },
-                caption: "✅ *Facebook Video (HD)*\n> silva Mini Bot"
+                caption: "✅ *Facebook Video (HD)*\n> BELTAH-MD Mini Bot"
               }, { quoted: mek });
               break;
 
@@ -112,7 +112,7 @@ module.exports = {
               if (!sdVideo) return socket.sendMessage(from, { text: "❌ SD video not available." }, { quoted: mek });
               await socket.sendMessage(from, {
                 video: { url: sdVideo },
-                caption: "📼 *Facebook Video (SD)*\n> silva Mini Bot"
+                caption: "📼 *Facebook Video (SD)*\n> BELTAH-MD Mini Bot"
               }, { quoted: mek });
               break;
 
