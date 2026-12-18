@@ -626,19 +626,81 @@ const createSerial = (size) => {
 
 const plugins = new Map();
 const pluginDir = path.join(__dirname, 'plugins');
+
+// Common aliases are registered centrally so older command names keep working.
+const COMMAND_ALIASES = {
+    alive: ['status', 'online', 'botstatus'],
+    ping: ['speed', 'latency'],
+    uptime: ['runtime', 'up'],
+    menu: ['commands', 'list', 'allmenu'],
+    help: ['support', 'report', 'issue'],
+    ai: ['gpt', 'ask', 'chatgpt', 'assistant'],
+    song: ['play', 'music', 'mp3'],
+    video: ['mp4', 'ytvideo'],
+    yts: ['youtube', 'ytsearch', 'searchyt'],
+    tiktok: ['tt', 'tik'],
+    fb: ['facebook', 'fbdl'],
+    ig: ['instagram', 'igdl'],
+    img: ['image', 'images', 'photo'],
+    apk: ['app', 'application'],
+    lyrics: ['lyric', 'l'],
+    tts: ['say', 'speak', 'texttospeech'],
+    vv: ['viewonce', 'view-once'],
+    hidetag: ['tagallhidden', 'ht'],
+    tagall: ['everyone', 'alltag'],
+    kick: ['remove', 'delmember'],
+    promote: ['admin', 'makeadmin'],
+    demote: ['revoke', 'removeadmin'],
+    mute: ['closegroup'],
+    unmute: ['opengroup'],
+    block: ['ban'],
+    unblock: ['unban'],
+    getpp: ['profilepic', 'pp'],
+    dp: ['setdp', 'botdp'],
+    owner: ['creator', 'dev'],
+    pair: ['pairing', 'connect'],
+    join: ['joingroup'],
+    weather: ['forecast', 'climate'],
+    joke: ['funny', 'jokes'],
+    voicegpt: ['voiceai', 'aivoice'],
+    autobio: ['bio', 'setbio'],
+    uptime: ['runtime', 'up'],
+    system: ['sysinfo', 'server'],
+    delete: ['del', 'unsend']
+};
+
+function registerPluginCommand(name, plugin, file) {
+    const key = String(name || '').trim().toLowerCase().replace(/^\\./, '');
+    if (!key) return;
+    const existing = plugins.get(key);
+    if (existing && existing !== plugin) {
+        console.warn(`⚠️ BELTAH: Command alias "${key}" in ${file} is already registered; keeping the first plugin.`);
+        return;
+    }
+    plugins.set(key, plugin);
+}
+
 if (fs.existsSync(pluginDir)) {
-    fs.readdirSync(pluginDir).forEach(file => {
-        if (file.endsWith('.js')) {
-            try {
-                const plugin = require(path.join(pluginDir, file));
-                if (plugin.command) {
-                    plugins.set(plugin.command, plugin);
-                }
-            } catch (error) {
-                console.error(`❌ BELTAH: Failed to load plugin ${file}:`, error);
+    for (const file of fs.readdirSync(pluginDir).filter(name => name.endsWith('.js') && !name.startsWith('_')).sort()) {
+        try {
+            const plugin = require(path.join(pluginDir, file));
+            if (!plugin || typeof plugin.execute !== 'function' || !plugin.command) {
+                console.warn(`⚠️ BELTAH: Skipping invalid plugin ${file}: expected command and execute().`);
+                continue;
             }
+            const canonical = String(plugin.command).toLowerCase();
+            registerPluginCommand(canonical, plugin, file);
+            const aliases = new Set([
+                ...(Array.isArray(plugin.alias) ? plugin.alias : []),
+                ...(Array.isArray(plugin.aliases) ? plugin.aliases : []),
+                ...(COMMAND_ALIASES[canonical] || []),
+                path.basename(file, '.js').toLowerCase()
+            ]);
+            for (const alias of aliases) registerPluginCommand(alias, plugin, file);
+        } catch (error) {
+            console.error(`❌ BELTAH: Failed to load plugin ${file}:`, error);
         }
-    });
+    }
 }
 
 // FIXED COMMAND HANDLER
