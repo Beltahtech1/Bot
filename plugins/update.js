@@ -1,0 +1,115 @@
+const { execFile } = require('child_process');
+const { promisify } = require('util');
+const fs = require('fs');
+const path = require('path');
+
+const execFileAsync = promisify(execFile);
+const ROOT = path.resolve(__dirname, '..');
+
+function isOwner(sock, msg) {
+  if (msg.key?.fromMe) return true;
+  const configured = String(process.env.OWNER_NUMBER || '').replace(/\\D/g, '');
+  if (!configured) return false;
+  const sender = String(msg.key?.participant || msg.key?.remoteJid || '').split('@')[0].replace(/\\D/g, '');
+  return sender === configured;
+}
+
+async function run(command, args, timeout = 120000) {
+  return execFileAsync(command, args, {
+    cwd: ROOT,
+    timeout,
+    maxBuffer: 5 * 1024 * 1024,
+    windowsHide: true,
+    env: process.env
+  });
+}
+
+module.exports = {
+  command: 'update',
+  aliases: ['upgrade', 'selfupdate', 'syncbot', 'pullbot', 'refreshbot'],
+  description: 'Safely pull the latest GitHub version and install dependencies',
+  category: 'owner',
+  react: '🔄',
+
+  async execute(sock, msg) {
+    const chat = msg.key.remoteJid;
+
+    if (!isOwner(sock, msg)) {
+      return sock.sendMessage(chat, {
+        text: '⛔ This command is restricted to the bot owner.'
+      }, { quoted: msg });
+    }
+
+    const gitDir = path.join(ROOT, '.git');
+    if (!fs.existsSync(gitDir)) {
+      return sock.sendMessage(chat, {
+        text: '*UPDATE NOT AVAILABLE ON THIS DEPLOYMENT*\n\nThis running copy has no Git repository. The host likely deploys a built release or immutable image. Update the connected GitHub repository, then trigger a redeploy from your hosting dashboard. No files were changed.'
+      }, { quoted: msg });
+    }
+
+    try {
+      await sock.sendMessage(chat, {
+        text: '🔎 Checking GitHub for BELTAH-MD updates...'
+      }, { quoted: msg });
+
+      const status = await run('git', ['status', '--porcelain'], 30000);
+      if (status.stdout.trim()) {
+        return sock.sendMessage(chat, {
+          text: '⚠️ Update cancelled: this installation has local file changes. I will not overwrite them. Commit or back up those changes, then run .update again.'
+        }, { quoted: msg });
+      }
+
+      const branchResult = await run('git', ['branch', '--show-current'], 30000);
+      const branch = branchResult.stdout.trim() || 'main';
+
+      await run('git', ['fetch', '--quiet', 'origin', branch], 90000);
+      const counts = await run('git', ['rev-list', '--left-right', '--count', 'HEAD...origin/' + branch], 30000);
+      const [behindText] = counts.stdout.trim().split(/\\s+/);
+      const behind = Number(behindText || 0);
+
+      if (!Number.isFinite(behind)) throw new Error('Could not read GitHub commit status.');
+
+      if (behind === 0) {
+        return sock.sendMessage(chat, {
+          text: '✅ BELTAH-MD is already up to date. No restart is needed.'
+        }, { quoted: msg });
+      }
+
+      await run('git', ['pull', '--ff-only', 'origin', branch], 90000);
+      try {
+        await run('npm', ['install', '--omit=dev', '--no-audit', '--no-fund'], 180000);
+        await run('npm', ['run', 'check'], 60000);
+      } catch (installError) {
+        return sock.sendMessage(chat, {
+          text: '⚠️ The source update was pulled, but dependency installation or syntax validation failed. The bot has not been intentionally restarted. Check the host logs and run npm install followed by npm run check.'
+        }, { quoted: msg });
+      }
+
+      const manager = process.env.pm_id !== undefined || process.env.PM2_HOME ||
+        process.env.DYNO || process.env.RENDER || process.env.KOYEB_APP_NAME ||
+        process.env.REPL_ID || process.env.RAILWAY_ENVIRONMENT ||
+        process.env.FLY_APP_NAME || process.env.SUPERVISOR_ENABLED;
+
+      await sock.sendMessage(chat, {
+        text: '✅ *BELTAH-MD UPDATE INSTALLED*\n\n' +
+          'New GitHub commits: ' + behind + '\n' +
+          'Branch: ' + branch + '\n' +
+          'Dependencies: installed\n' +
+          'Syntax check: passed\n\n' +
+          (manager
+            ? '♻️ Restarting the bot process so the new code loads. Your local session/data folders are left untouched.'
+            : '⚠️ No process supervisor was detected. The new files are installed, but this terminal-run process must be restarted manually with npm start or your process manager.')
+      }, { quoted: msg });
+
+      if (manager) {
+        setTimeout(() => process.exit(1), 2500);
+      }
+    } catch (error) {
+      console.error('BELTAH updater error:', error);
+      await sock.sendMessage(chat, {
+        text: '❌ Update failed safely. Check that this host has Git, network access to GitHub, and write permission for the project folder.\n\nError: ' +
+          String(error.message || error).slice(0, 500)
+      }, { quoted: msg });
+    }
+  }
+};
