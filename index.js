@@ -666,7 +666,19 @@ const COMMAND_ALIASES = {
     autobio: ['bio', 'setbio'],
     uptime: ['runtime', 'up'],
     system: ['sysinfo', 'server'],
-    delete: ['del', 'unsend']
+    delete: ['del', 'unsend'],
+    agist: ['gist', 'githubgist'],
+    autobio: ['bio', 'setbio', 'mybio'],
+    bc: ['broadcast', 'channelpost'],
+    birthday: ['bday', 'dob'],
+    cat: ['kitty', 'meow'],
+    'fancy-text': ['fancy', 'font', 'fonts'],
+    'g-invite': ['invite', 'groupinvite'],
+    'g-kick': ['kick', 'remove', 'kickmember'],
+    getpp: ['profilepic', 'pp', 'getdp'],
+    kickall: ['removeall', 'purge'],
+    wabeta: ['whatsappbeta', 'wabetainfo'],
+    voicegpt: ['voiceai', 'aivoice', 'speakai']
 };
 
 function registerPluginCommand(name, plugin, file) {
