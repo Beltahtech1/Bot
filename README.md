@@ -111,6 +111,10 @@ Set values in `.env`:
 | `AUTO_LIKE_STATUS` | Enable status reactions |
 | `AUTO_RECORDING` / `AUTO_TYPING` | Optional presence features |
 
+## Admin API protection
+
+The sensitive `/code/active` and `/code/connect-all` endpoints are disabled unless `ADMIN_API_TOKEN` is configured. When enabled, send the token as an HTTP `Authorization: Bearer YOUR_TOKEN` header (or `X-Admin-Token`). Do not put the token in a URL or share it publicly. The public `/ping` and `/health` checks remain available.
+
 ## Security
 
 - Never commit `.env`, WhatsApp session files, pairing codes or QR data.
