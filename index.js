@@ -794,21 +794,45 @@ function getMessageSenderNumbers(msg) {
     return [...new Set(candidates.map(extractPhoneNumber).filter(Boolean))];
 }
 
-function getOwnerRole(msg) {
+// Sudo permissions are isolated per connected WhatsApp account (one running bot instance).
+const SUDO_DATA_DIR = path.join(process.env.DATA_DIR || path.join(__dirname, 'data'), 'sudo-numbers');
+function sudoFileFor(instanceNumber) {
+    const safeNumber = String(instanceNumber || 'default').replace(/[^0-9]/g, '') || 'default';
+    return path.join(SUDO_DATA_DIR, safeNumber + '.json');
+}
+function loadInstanceSudos(instanceNumber) {
+    try {
+        const file = sudoFileFor(instanceNumber);
+        if (!fs.existsSync(file)) return [];
+        const saved = fs.readJsonSync(file, { throws: false });
+        return [...new Set((Array.isArray(saved) ? saved : []).map(value => String(value).replace(/[^0-9]/g, '')).filter(value => /^\\d{8,15}$/.test(value)))];
+    } catch (error) {
+        console.error('BELTAH: Could not read instance sudo list:', error.message);
+        return [];
+    }
+}
+function saveInstanceSudos(instanceNumber, numbers) {
+    fs.ensureDirSync(SUDO_DATA_DIR);
+    fs.writeJsonSync(sudoFileFor(instanceNumber), [...new Set(numbers)], { spaces: 2 });
+}
+function getOwnerRole(msg, instanceNumber) {
     const numbers = getMessageSenderNumbers(msg);
-    if (numbers.some(number => MAIN_SUDO_NUMBERS.includes(number))) return 'SUPER OWNER';
+    if (numbers.some(value => MAIN_SUDO_NUMBERS.includes(value))) return 'SUPER OWNER';
     const ownerNumber = String(config.OWNER_NUMBER || '').replace(/[^0-9]/g, '');
     if (ownerNumber && numbers.includes(ownerNumber)) return 'OWNER';
+    const connectedNumber = String(instanceNumber || '').replace(/[^0-9]/g, '');
+    if (connectedNumber && numbers.includes(connectedNumber)) return 'CONNECTED ACCOUNT OWNER';
+    if (loadInstanceSudos(instanceNumber).some(value => numbers.includes(value))) return 'SUDO';
     return null;
 }
-
-function isAuthorizedCommandUser(msg) {
-    return Boolean(getOwnerRole(msg));
+function isAuthorizedCommandUser(msg, instanceNumber) {
+    return Boolean(getOwnerRole(msg, instanceNumber));
 }
-
 global.BELTAH_IS_AUTHORIZED = isAuthorizedCommandUser;
 global.BELTAH_GET_OWNER_ROLE = getOwnerRole;
 global.BELTAH_SUPER_OWNERS = [...MAIN_SUDO_NUMBERS];
+global.BELTAH_LOAD_SUDOS = loadInstanceSudos;
+global.BELTAH_SAVE_SUDOS = saveInstanceSudos;
 
 function unwrapIncomingMessage(message) {
     let content = message;
@@ -873,7 +897,7 @@ function setupCommandHandlers(socket, number) {
             }
 
             if (!command) {
-                if (numericSelection && isAuthorizedCommandUser(msg)) {
+                if (numericSelection && isAuthorizedCommandUser(msg, number)) {
                     const menuPlugin = plugins.get('menu');
                     if (menuPlugin && typeof menuPlugin.handleNumber === 'function') {
                         try {
@@ -889,7 +913,7 @@ function setupCommandHandlers(socket, number) {
                 return;
             }
 
-            if (!isAuthorizedCommandUser(msg)) {
+            if (!isAuthorizedCommandUser(msg, number)) {
                 console.log(`⛔ BELTAH: Unauthorized command attempt from ${msg.key?.participant || from}`);
                 await socket.sendMessage(from, {
                     text: '⛔ This bot is currently restricted to its registered owner and super owners.'
