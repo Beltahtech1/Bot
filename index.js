@@ -55,6 +55,7 @@ const repo = process.env.REPO;
 
 const activeSockets = new Map();
 const socketCreationTime = new Map();
+const pairingSessions = new Map();
 const SESSION_BASE_PATH = './session';
 const NUMBER_LIST_PATH = './numbers.json';
 const otpStore = new Map();
@@ -1032,7 +1033,7 @@ async function checkAndSendGistUpdate(socket) {
 // ANTILINK SYSTEM
 global.antilinkGroups = global.antilinkGroups || {};
 
-async function EmpirePair(number, res) {
+async function EmpirePair(number, res, pairingMode = 'code') {
     const sanitizedNumber = number.replace(/[^0-9]/g, '');
     const sessionPath = path.join(SESSION_BASE_PATH, `session_${sanitizedNumber}`);
 
@@ -1062,6 +1063,20 @@ async function EmpirePair(number, res) {
         });
 
         socketCreationTime.set(sanitizedNumber, Date.now());
+        pairingSessions.set(sanitizedNumber, { socket, qr: null, status: 'waiting', updatedAt: Date.now() });
+        socket.ev.on('connection.update', (update) => {
+            const session = pairingSessions.get(sanitizedNumber);
+            if (!session) return;
+            if (update.qr) session.qr = update.qr;
+            if (update.connection === 'open') {
+                session.status = 'connected';
+                session.qr = null;
+            } else if (update.connection === 'close') {
+                session.status = 'disconnected';
+                session.qr = null;
+            }
+            session.updatedAt = Date.now();
+        });
         
         // Setup all handlers with SILVATRIX system
         setupWelcomeHandlers(socket);
@@ -1087,22 +1102,49 @@ async function EmpirePair(number, res) {
         });
         
         if (!state.creds.registered) {
-            let retries = config.MAX_RETRIES;
-            let code;
-            while (retries > 0) {
-                try {
-                    await delay(1500);
-                    code = await socket.requestPairingCode(sanitizedNumber);
-                    break;
-                } catch (error) {
-                    retries--;
-                    console.warn(`SILVATRIX: Pairing code retry: ${retries}`, error.message);
-                    await delay(2000 * (config.MAX_RETRIES - retries));
+            if (pairingMode === 'qr') {
+                const qrValue = await new Promise((resolve) => {
+                    const current = pairingSessions.get(sanitizedNumber);
+                    if (current?.qr) return resolve(current.qr);
+                    const timeout = setTimeout(() => resolve(null), 25000);
+                    const onUpdate = (update) => {
+                        if (update.qr) {
+                            clearTimeout(timeout);
+                            socket.ev.off('connection.update', onUpdate);
+                            resolve(update.qr);
+                        } else if (update.connection === 'close') {
+                            clearTimeout(timeout);
+                            socket.ev.off('connection.update', onUpdate);
+                            resolve(null);
+                        }
+                    };
+                    socket.ev.on('connection.update', onUpdate);
+                });
+                if (!res.headersSent) {
+                    if (qrValue) res.status(200).send({ status: 'qr_ready', qr: qrValue });
+                    else res.status(504).send({ status: 'waiting', error: 'QR code was not received. Please retry.' });
+                }
+            } else {
+                let retries = config.MAX_RETRIES;
+                let code;
+                while (retries > 0) {
+                    try {
+                        await delay(1500);
+                        code = await socket.requestPairingCode(sanitizedNumber);
+                        break;
+                    } catch (error) {
+                        retries--;
+                        console.warn(`SILVATRIX: Pairing code retry: ${retries}`, error.message);
+                        await delay(2000 * (config.MAX_RETRIES - retries));
+                    }
+                }
+                if (!res.headersSent) {
+                    if (code) res.send({ status: 'pairing_code', code });
+                    else res.status(503).send({ error: 'Could not generate a pairing code. Please retry.' });
                 }
             }
-            if (!res.headersSent) {
-                res.send({ code });
-            }
+        } else if (!res.headersSent) {
+            res.send({ status: 'connected', message: 'This number is already authenticated.' });
         }
 
         socket.ev.on('creds.update', async () => {
@@ -1258,20 +1300,49 @@ async function EmpirePair(number, res) {
 }
 
 // ROUTES
+function normalizePairingNumber(value) {
+    return String(value || '').replace(/[^0-9]/g, '');
+}
+
+function validPairingNumber(number) {
+    return /^\\d{8,15}$/.test(number);
+}
+
 router.get('/', async (req, res) => {
-    const { number } = req.query;
-    if (!number) {
-        return res.status(400).send({ error: 'Number parameter required' });
+    const number = normalizePairingNumber(req.query.number);
+    if (!validPairingNumber(number)) {
+        return res.status(400).send({ error: 'Enter a valid international phone number with country code.' });
     }
-
-    if (activeSockets.has(number.replace(/[^0-9]/g, ''))) {
-        return res.status(200).send({
-            status: 'connected',
-            message: 'SILVATRIX Instance already active'
-        });
+    if (activeSockets.has(number)) {
+        return res.status(200).send({ status: 'connected', message: 'This WhatsApp account is already connected.' });
     }
+    if (pairingSessions.has(number)) {
+        return res.status(409).send({ status: 'pending', error: 'A pairing session already exists. Check its status or wait before retrying.' });
+    }
+    await EmpirePair(number, res, 'code');
+});
 
-    await EmpirePair(number, res);
+router.get('/qr', async (req, res) => {
+    const number = normalizePairingNumber(req.query.number);
+    if (!validPairingNumber(number)) {
+        return res.status(400).send({ error: 'Enter a valid international phone number with country code.' });
+    }
+    if (activeSockets.has(number)) {
+        return res.status(200).send({ status: 'connected', message: 'This WhatsApp account is already connected.' });
+    }
+    const pending = pairingSessions.get(number);
+    if (pending?.qr) return res.status(200).send({ status: 'qr_ready', qr: pending.qr });
+    if (pending) return res.status(202).send({ status: pending.status || 'waiting', message: 'Pairing is already being prepared. Check status shortly.' });
+    await EmpirePair(number, res, 'qr');
+});
+
+router.get('/qr/status', (req, res) => {
+    const number = normalizePairingNumber(req.query.number);
+    if (!validPairingNumber(number)) return res.status(400).send({ error: 'Invalid phone number.' });
+    if (activeSockets.has(number)) return res.json({ status: 'connected' });
+    const session = pairingSessions.get(number);
+    if (!session) return res.status(404).json({ status: 'not_found' });
+    return res.json({ status: session.status, qr: session.qr || null, updatedAt: session.updatedAt });
 });
 
 router.get('/active', (req, res) => {
