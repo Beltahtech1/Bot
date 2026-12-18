@@ -48,7 +48,7 @@ module.exports = {
 │  ├ 🖼️ *3* → 10 ᴍᴏʀᴇ ɪᴍᴀɢᴇꜱ
 │  ╰─────────────●●►
 │  
-│  ● MINI SILVA MD ●
+│  ● MINI BELTAH-MD MD ●
 ╰───────────────⭓`;
 
         const sentMsg = await socket.sendMessage(from, {
@@ -71,13 +71,13 @@ module.exports = {
             ...media,
             title: `📸 Result ${i + 1}: ${query}\n\n👤 *Requested by:* ${pushname}`,
             gifPlayback: true,
-            subtitle: "MINI SILVA MD",
+            subtitle: "MINI BELTAH-MD MD",
             hasMediaAttachment: false,
           });
 
           cards.push({
             header,
-            body: { text: `\n\n● MINI SILVA MD ●` },
+            body: { text: `\n\n● MINI BELTAH-MD MD ●` },
             nativeFlowMessage: {},
           });
         }
@@ -124,7 +124,7 @@ module.exports = {
               case "1":
                 await socket.sendMessage(from, {
                   image: { url: img1 },
-                  caption: `✅ *Here is your image!*\n> MINI SILVA MD`,
+                  caption: `✅ *Here is your image!*\n> MINI BELTAH-MD MD`,
                 }, { quoted: mek });
                 break;
 
@@ -133,7 +133,7 @@ module.exports = {
                   document: { url: img2 },
                   mimetype: "image/jpeg",
                   fileName: `img_${Date.now()}.jpg`,
-                  caption: `📄 *Here is your image as document!*\n> MINI SILVA`,
+                  caption: `📄 *Here is your image as document!*\n> MINI BELTAH-MD`,
                 }, { quoted: mek });
                 break;
 
@@ -141,7 +141,7 @@ module.exports = {
                 for (let i = 0; i < moreImages.length; i++) {
                   await socket.sendMessage(from, {
                     image: { url: moreImages[i] },
-                    caption: `🖼️ *Extra Image ${i + 1}*\n> MINI SILVA`,
+                    caption: `🖼️ *Extra Image ${i + 1}*\n> MINI BELTAH-MD`,
                   }, { quoted: mek });
                   await new Promise(res => setTimeout(res, 1000)); // slight delay
                 }
