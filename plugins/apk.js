@@ -40,7 +40,7 @@ module.exports = {
         document: { url: app.file.path_alt },
         fileName: `${app.name}.apk`,
         mimetype: "application/vnd.android.package-archive",
-        caption: `*👑 APK NAME:* ${app.name}\n*👑 SIZE:* ${appSize} MB\n\n*BY : SILVA-MD*`
+        caption: `*👑 APK NAME:* ${app.name}\n*👑 SIZE:* ${appSize} MB\n\n*BY : BELTAH-MD-MD*`
       }, { quoted: msg });
 
       // Delete waiting message
