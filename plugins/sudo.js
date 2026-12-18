@@ -8,6 +8,7 @@ module.exports = {
     const chat = msg.key.remoteJid;
     const superOwners = global.BELTAH_SUPER_OWNERS || [];
     const owner = String(process.env.OWNER_NUMBER || '').replace(/\D/g, '');
+    const role = typeof global.BELTAH_GET_OWNER_ROLE === 'function' ? global.BELTAH_GET_OWNER_ROLE(msg) : 'AUTHORIZED';
     const lines = [
       '╭─〘 *BELTAH-MD AUTHORIZED OWNERS* 〙',
       '┃❍ Your access: ' + (role || 'AUTHORIZED'),
