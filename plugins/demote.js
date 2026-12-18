@@ -1,6 +1,6 @@
 'use strict';
 
-const { groupContext, targetFromMessage, participantMatches } = require('./group-command-utils');
+const { groupContext, targetFromMessage, participantMatches } = require('../lib/group-command-utils');
 
 module.exports = {
   command: 'demote',
