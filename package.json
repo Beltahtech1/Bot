@@ -1,7 +1,7 @@
 {
-  "name": "mini-beltah-md",
+  "name": "beltah-md",
   "version": "2.0.0",
-  "description": "BELTAH-MD Mini WhatsApp bot",
+  "description": "BELTAH-MD is a self-hosted, multi-device WhatsApp automation bot built with Node.js and Baileys, featuring modular commands, group administration, status automation and persistent local sessions.",
   "main": "lib/connection.js",
   "type": "commonjs",
   "scripts": {
@@ -46,12 +46,14 @@
     "node": ">=20"
   },
   "keywords": [
+    "beltah-md",
     "whatsapp",
     "bot",
     "multi-device",
     "baileys",
-    "silva-MD"
+    "self-hosted",
+    "vps"
   ],
-  "author": "SilvaTechB",
+  "author": "Beltah Tech",
   "license": "MIT"
 }
