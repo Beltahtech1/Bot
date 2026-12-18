@@ -1,70 +1,42 @@
-const { cmd } = require('../command');
+'use strict';
 
-cmd({
-    pattern: "demote",
-    alias: ["d", "dismiss", "removeadmin", "dmt"],
-    desc: "Demotes a group admin to a normal member",
-    category: "admin",
-    react: "🥺",
-    filename: __filename
-},
-async (conn, mek, m, {
-    from, quoted, q, isGroup, sender, botNumber, isBotAdmins, isAdmins, reply
-}) => {
+const { groupContext, targetFromMessage, participantMatches } = require('./group-command-utils');
 
-    // 🥺 react on command start
-    await conn.sendMessage(from, { react: { text: "🥺", key: m.key } });
-
-    // ⚠️ Group check
-    if (!isGroup) {
-        await conn.sendMessage(from, { react: { text: "😫", key: m.key } });
-        return reply("*Please use this command only in groups ☺️❤️*");
-    }
-
-    // 👮 User admin check
-    if (!isAdmins) {
-        await conn.sendMessage(from, { react: { text: "😥", key: m.key } });
-        return reply("*Only group admins can use this command 🥺*");
-    }
-
-    // 🤖 Bot admin check
-    if (!isBotAdmins) {
-        await conn.sendMessage(from, { react: { text: "😎", key: m.key } });
-        return reply("*FIRST MAKE ME AN ADMIN IN THIS GROUP ☺️❤️*");
-    }
-
-    // 🧩 Number detection
-    let number;
-    if (m.quoted) {
-        number = m.quoted.sender.split("@")[0];
-    } else if (q && q.includes("@")) {
-        number = q.replace(/[@\s]/g, '');
-    } else {
-        await conn.sendMessage(from, { react: { text: "🥺", key: m.key } });
-        return reply(`*Which admin do you want to dismiss 🥺* 
-*Mention that admin or reply to their message ☺️* 
-*Then type 🥺👇*\n\n
-*❮DEMOTE❯*\n\n
-*That admin will be removed from their admin position 😇🌹*`);
-    }
-
-    if (number === botNumber) {
-        await conn.sendMessage(from, { react: { text: "😔", key: m.key } });
-        return reply("*Sorry 😅 You can’t remove me from admin 🥺❤️*");
-    }
-
-    const jid = number + "@s.whatsapp.net";
-
+module.exports = {
+  command: 'demote',
+  aliases: ['d', 'dismiss', 'removeadmin', 'dmt'],
+  description: 'Demote a group administrator.',
+  category: 'admin',
+  react: '⬇️',
+  usage: '.demote @user (or reply to their message)',
+  async execute(sock, msg, args = []) {
+    const chat = msg.key.remoteJid;
     try {
-        // 👇 Demote kar do
-        await conn.groupParticipantsUpdate(from, [jid], "demote");
-
-        await conn.sendMessage(from, { react: { text: "☹️", key: m.key } });
-        reply(`*+${number} has been dismissed from admin 🥺💔*`, { mentions: [jid] });
-
+      const context = await groupContext(sock, msg);
+      const target = targetFromMessage(msg, args);
+      if (!target) {
+        return sock.sendMessage(chat, {
+          text: 'Mention an admin, provide their number, or reply to their message with .demote.'
+        }, { quoted: msg });
+      }
+      if (participantMatches({ id: target }, context.botCandidates)) {
+        return sock.sendMessage(chat, { text: 'The bot cannot demote itself.' }, { quoted: msg });
+      }
+      const member = context.participants.find(p => participantMatches(p, [target]));
+      if (!member) {
+        return sock.sendMessage(chat, { text: 'That user is not a member of this group.' }, { quoted: msg });
+      }
+      if (!member.admin) {
+        return sock.sendMessage(chat, { text: 'That user is not currently a group admin.' }, { quoted: msg });
+      }
+      await sock.groupParticipantsUpdate(chat, [target], 'demote');
+      await sock.sendMessage(chat, {
+        text: '✅ The selected group admin has been demoted.'
+      }, { quoted: msg });
     } catch (error) {
-        console.error("❌ DEMOTE ERROR:", error);
-        await conn.sendMessage(from, { react: { text: "😔", key: m.key } });
-        reply("*Please try again 🥺❤️*");
+      await sock.sendMessage(chat, {
+        text: '❌ Demote failed: ' + String(error.message || error).slice(0, 350)
+      }, { quoted: msg });
     }
-});
+  }
+};
