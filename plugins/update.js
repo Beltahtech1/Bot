@@ -103,7 +103,7 @@ module.exports = {
         }
         return sock.sendMessage(chat, {
           text: '⚠️ Update validation failed. ' + rollbackMessage +
-            '\\n\\nUpdate error: ' + String(installError.message || installError).slice(0, 350)
+            '\n\nUpdate error: ' + String(installError.message || installError).slice(0, 350)
         }, { quoted: msg });
       }
 
