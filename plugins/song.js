@@ -1,5 +1,5 @@
 const yts = require('yt-search');
-const { getYouTubeMP3 } = require('../lib/downloaders/youtube');
+const { getYouTubeMP3, normalizeYouTubeLink } = require('../lib/downloaders/youtube');
 
 function safeFileName(value) {
   return String(value || 'BELTAH-MD Audio')
@@ -21,26 +21,28 @@ module.exports = {
 
     if (!query) {
       return socket.sendMessage(sender, {
-        text: '*YOUTUBE MP3 DOWNLOADER*\n\nUse: .play <song name or YouTube link>\nAliases: .mp3, .song, .ytmp3'
+        text: '*YOUTUBE MP3 DOWNLOADER*\\n\\nUse: .play <song name or YouTube link>\\nAliases: .mp3, .song, .ytmp3'
       }, { quoted: msg });
     }
 
     try {
+      const isDirectLink = /^(https?:\\/\\/)?(www\\.|m\\.)?(youtube\\.com|youtu\\.be)\\//i.test(query) || /^[a-zA-Z0-9_-]{11}$/.test(query);
       let video;
-      let metadata;
 
-      if (/^(https?:\/\/)?(www\.|m\.)?(youtube\.com|youtu\.be)\//i.test(query) || /^[a-zA-Z0-9_-]{11}$/.test(query)) {
-        const searchResult = await yts(query.startsWith('http') ? query : `https://www.youtube.com/watch?v=${query}`);
-        video = searchResult.videos?.[0];
-        if (!video) throw new Error('Could not read the YouTube video details.');
-        metadata = video;
+      if (isDirectLink) {
+        video = {
+          url: normalizeYouTubeLink(query),
+          title: query,
+          author: null,
+          timestamp: 'Unknown',
+          thumbnail: null
+        };
       } else {
         const searchResult = await yts(query);
         video = searchResult.videos?.[0];
         if (!video) {
           return socket.sendMessage(sender, { text: 'No matching YouTube song was found. Try another title.' }, { quoted: msg });
         }
-        metadata = video;
       }
 
       const result = await getYouTubeMP3(video.url);
@@ -48,12 +50,12 @@ module.exports = {
         throw new Error(result.error || 'The MP3 download link could not be generated.');
       }
 
-      const title = metadata.title || query;
-      const caption = `*BELTAH-MD | YOUTUBE AUDIO*\n\n*TITLE:* ${title}\n*CHANNEL:* ${metadata.author?.name || 'Unknown'}\n*DURATION:* ${metadata.timestamp || 'Unknown'}\n*SOURCE:* ${metadata.url || video.url}\n\nPreparing your MP3 audio...`;
+      const title = video.title || query;
+      const caption = `*BELTAH-MD | YOUTUBE AUDIO*\\n\\n*TITLE:* ${title}\\n*CHANNEL:* ${video.author?.name || 'Unknown'}\\n*DURATION:* ${video.timestamp || 'Unknown'}\\n*SOURCE:* ${video.url}\\n\\nPreparing your MP3 audio...`;
 
-      if (metadata.thumbnail) {
+      if (video.thumbnail) {
         try {
-          await socket.sendMessage(sender, { image: { url: metadata.thumbnail }, caption }, { quoted: msg });
+          await socket.sendMessage(sender, { image: { url: video.thumbnail }, caption }, { quoted: msg });
         } catch {
           await socket.sendMessage(sender, { text: caption }, { quoted: msg });
         }
@@ -69,7 +71,7 @@ module.exports = {
     } catch (error) {
       console.error('BELTAH YouTube MP3 error:', error.message);
       await socket.sendMessage(sender, {
-        text: `*MP3 DOWNLOAD FAILED*\n\n${error.message}\n\nPlease try again with another YouTube link or title.`
+        text: `*MP3 DOWNLOAD FAILED*\\n\\n${error.message}\\n\\nPlease try again with another YouTube link or title.`
       }, { quoted: msg });
     }
   }
