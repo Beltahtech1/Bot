@@ -21,18 +21,18 @@ module.exports = {
 
     if (!query) {
       return socket.sendMessage(sender, {
-        text: '*YOUTUBE MP3 DOWNLOADER*\\n\\nUse: .play <song name or YouTube link>\\nAliases: .mp3, .song, .ytmp3'
+        text: '*YOUTUBE MP3 DOWNLOADER*\n\nUse: .play <song name or YouTube link>\nAliases: .mp3, .song, .ytmp3'
       }, { quoted: msg });
     }
 
     try {
-      const isDirectLink = /^(https?:\\/\\/)?(www\\.|m\\.)?(youtube\\.com|youtu\\.be)\\//i.test(query) || /^[a-zA-Z0-9_-]{11}$/.test(query);
+      const isDirectLink = /^https?:\/\/(www\.|m\.)?(youtube\.com|youtu\.be)\//i.test(query) || /^[a-zA-Z0-9_-]{11}$/.test(query);
       let video;
 
       if (isDirectLink) {
         video = {
           url: normalizeYouTubeLink(query),
-          title: query,
+          title: /^[a-zA-Z0-9_-]{11}$/.test(query) ? 'YouTube Audio' : query,
           author: null,
           timestamp: 'Unknown',
           thumbnail: null
@@ -51,7 +51,10 @@ module.exports = {
       }
 
       const title = video.title || query;
-      const caption = `*BELTAH-MD | YOUTUBE AUDIO*\\n\\n*TITLE:* ${title}\\n*CHANNEL:* ${video.author?.name || 'Unknown'}\\n*DURATION:* ${video.timestamp || 'Unknown'}\\n*SOURCE:* ${video.url}\\n\\nPreparing your MP3 audio...`;
+      const caption = '*BELTAH-MD | YOUTUBE AUDIO*\n\n*TITLE:* ' + title +
+        '\n*CHANNEL:* ' + (video.author?.name || 'Unknown') +
+        '\n*DURATION:* ' + (video.timestamp || 'Unknown') +
+        '\n*SOURCE:* ' + video.url + '\n\nPreparing your MP3 audio...';
 
       if (video.thumbnail) {
         try {
@@ -66,12 +69,12 @@ module.exports = {
       await socket.sendMessage(sender, {
         audio: { url: result.downloadLink },
         mimetype: 'audio/mpeg',
-        fileName: `${safeFileName(title)}.mp3`
+        fileName: safeFileName(title) + '.mp3'
       }, { quoted: msg });
     } catch (error) {
       console.error('BELTAH YouTube MP3 error:', error.message);
       await socket.sendMessage(sender, {
-        text: `*MP3 DOWNLOAD FAILED*\\n\\n${error.message}\\n\\nPlease try again with another YouTube link or title.`
+        text: '*MP3 DOWNLOAD FAILED*\n\n' + error.message + '\n\nPlease try again with another YouTube link or title.'
       }, { quoted: msg });
     }
   }
