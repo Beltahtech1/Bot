@@ -2,7 +2,7 @@ function cleanNumber(value) {
   const raw = String(value || '').trim();
   const jidPart = raw.includes('@') ? raw.split('@')[0] : raw;
   const number = jidPart.replace(/[^0-9]/g, '');
-  return /^\\d{8,15}$/.test(number) ? number : '';
+  return /^\d{8,15}$/.test(number) ? number : '';
 }
 
 function getQuotedSender(msg) {
@@ -46,15 +46,15 @@ module.exports = {
         text: 'Usage: ' + prefix + 'sudoadd 2547XXXXXXXX\nOr reply to the person’s message with ' + prefix + 'sudoadd'
       }, { quoted: msg });
       if ((global.BELTAH_SUPER_OWNERS || []).includes(target) ||
-          target === String(process.env.OWNER_NUMBER || '').replace(/\\D/g, '') ||
-          target === String(instanceNumber || '').replace(/\\D/g, '')) {
+          target === String(process.env.OWNER_NUMBER || '').replace(/\D/g, '') ||
+          target === String(instanceNumber || '').replace(/\D/g, '')) {
         return sock.sendMessage(chat, { text: 'ℹ️ That number already has owner-level access and does not need to be added as sudo.' }, { quoted: msg });
       }
       if (!current.includes(target)) current.push(target);
       global.BELTAH_SAVE_SUDOS?.(instanceNumber, current);
       return sock.sendMessage(chat, {
         text: '✅ SUDO ACCESS GRANTED\n\nNumber: +' + target +
-          '\nInstance: +' + (String(instanceNumber || '').replace(/\\D/g, '') || 'current bot') +
+          '\nInstance: +' + (String(instanceNumber || '').replace(/\D/g, '') || 'current bot') +
           '\nThey can now use protected commands on this connected bot only.\nUse ' + prefix + 'sudolist to view access.'
       }, { quoted: msg });
     }
@@ -69,7 +69,7 @@ module.exports = {
       return sock.sendMessage(chat, { text: '✅ Sudo access removed for +' + target + ' on this connected bot.' }, { quoted: msg });
     }
 
-    const owner = String(process.env.OWNER_NUMBER || '').replace(/\\D/g, '');
+    const owner = String(process.env.OWNER_NUMBER || '').replace(/\D/g, '');
     const lines = [
       '╭─〘 *BELTAH-MD ACCESS LIST* 〙',
       '┃❍ Your access: ' + (role || 'NOT AUTHORIZED'),
@@ -77,7 +77,7 @@ module.exports = {
     ];
     (global.BELTAH_SUPER_OWNERS || []).forEach((value, index) => lines.push('┃❍ ' + (index + 1) + '. +' + value));
     lines.push('┃❍ CONFIGURED OWNER: ' + (owner ? '+' + owner : 'not configured'));
-    lines.push('┃❍ CONNECTED ACCOUNT: +' + (String(instanceNumber || '').replace(/\\D/g, '') || 'unknown'));
+    lines.push('┃❍ CONNECTED ACCOUNT: +' + (String(instanceNumber || '').replace(/\D/g, '') || 'unknown'));
     lines.push('┃❍ INSTANCE SUDO USERS');
     if (current.length) current.forEach((value, index) => lines.push('┃❍ ' + (index + 1) + '. +' + value));
     else lines.push('┃❍ No additional sudo users');
@@ -86,6 +86,6 @@ module.exports = {
     lines.push('Or reply to a person’s message: ' + prefix + 'sudoadd');
     lines.push('Remove: ' + prefix + 'sudoremove 2547XXXXXXXX');
     lines.push('These sudo users apply only to this connected bot account.');
-    return sock.sendMessage(chat, { text: lines.join('\\n') }, { quoted: msg });
+    return sock.sendMessage(chat, { text: lines.join('\n') }, { quoted: msg });
   }
 };
