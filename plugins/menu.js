@@ -2,6 +2,13 @@ const config = require('../config');
 
 const MENU_SESSIONS = new Map();
 const SESSION_TTL = 5 * 60 * 1000;
+const CATEGORY_LABELS = {
+    extra: 'Extra', downloads: 'Downloads', download: 'Downloads',
+    search: 'Search', main: 'Main', group: 'Group', user: 'User',
+    ai: 'AI', convert: 'Convert', admin: 'Admin', owner: 'Owner',
+    fun: 'Fun', media: 'Media', tools: 'Tools', info: 'Info'
+};
+const CATEGORY_ORDER = ['extra', 'downloads', 'search', 'main', 'group', 'user', 'ai', 'convert', 'admin', 'owner', 'fun', 'media', 'tools', 'info'];
 
 function getCommandRegistry() {
     const registry = global.BELTAH_COMMANDS;
@@ -13,7 +20,9 @@ function getCategories() {
     const grouped = new Map();
     for (const [key, plugin] of getCommandRegistry()) {
         if (!plugin || !plugin.command) continue;
-        const category = String(plugin.category || 'Extra').trim().toLowerCase();
+        let category = String(plugin.category || 'extra').trim().toLowerCase().replace(/[-\\s]/g, '');
+        if (['misc', 'utility', 'utilities', 'extra'].includes(category)) category = 'extra';
+        if (['download', 'downloader', 'downloads'].includes(category)) category = 'downloads';
         if (!grouped.has(category)) grouped.set(category, new Map());
         grouped.get(category).set(String(plugin.command).toLowerCase(), plugin);
     }
@@ -26,7 +35,11 @@ function getCategories() {
             )
         }))
         .filter(item => item.commands.length)
-        .sort((a, b) => a.label.localeCompare(b.label));
+        .sort((a, b) => {
+            const ai = CATEGORY_ORDER.indexOf(a.key);
+            const bi = CATEGORY_ORDER.indexOf(b.key);
+            return (ai < 0 ? 999 : ai) - (bi < 0 ? 999 : bi) || a.label.localeCompare(b.label);
+        });
 }
 
 function rememberMenu(chat, categories) {
