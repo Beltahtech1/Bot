@@ -2,7 +2,7 @@ const axios = require("axios");
 const config = require("../config");
 
 // App URL - Updated to match your domain
-const APP_BASE_URL = (process.env.PUBLIC_BASE_URL || `http://127.0.0.1:${process.env.PORT || 8000}`).replace(/\\/+$/, '');
+const APP_BASE_URL = (process.env.PUBLIC_BASE_URL || `http://127.0.0.1:${process.env.PORT || 8000}`).replace(/\/+$/, '');
 
 module.exports = {
   command: "pair",
