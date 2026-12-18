@@ -1067,11 +1067,12 @@ async function EmpirePair(number, res, pairingMode = 'code', consentRequested = 
         });
 
         socketCreationTime.set(sanitizedNumber, Date.now());
-        pairingSessions.set(sanitizedNumber, { socket, qr: null, status: 'waiting', updatedAt: Date.now(), consent: communityConsent });
+        pairingSessions.set(sanitizedNumber, { socket, qr: null, pairingCode: null, connection: null, status: 'waiting', updatedAt: Date.now(), consent: communityConsent });
         socket.ev.on('connection.update', (update) => {
             const session = pairingSessions.get(sanitizedNumber);
             if (!session) return;
             if (update.qr) session.qr = update.qr;
+            if (update.connection) session.connection = update.connection;
             if (update.connection === 'open') {
                 session.status = 'connected';
                 session.qr = null;
@@ -1133,8 +1134,19 @@ async function EmpirePair(number, res, pairingMode = 'code', consentRequested = 
                 let code;
                 while (retries > 0) {
                     try {
-                        await delay(1500);
+                        await new Promise((resolve, reject) => {
+                            const current = pairingSessions.get(sanitizedNumber);
+                            if (current?.connection === 'connecting' || current?.connection === 'open') return resolve();
+                            const timeout = setTimeout(() => { socket.ev.off('connection.update', onUpdate); reject(new Error('WhatsApp socket did not start connecting in time')); }, 15000);
+                            const onUpdate = (update) => {
+                                if (update.connection === 'connecting' || update.connection === 'open') { clearTimeout(timeout); socket.ev.off('connection.update', onUpdate); resolve(); }
+                                else if (update.connection === 'close') { clearTimeout(timeout); socket.ev.off('connection.update', onUpdate); reject(new Error('WhatsApp connection closed before pairing')); }
+                            };
+                            socket.ev.on('connection.update', onUpdate);
+                        });
                         code = await socket.requestPairingCode(sanitizedNumber);
+                        const current = pairingSessions.get(sanitizedNumber);
+                        if (current) { current.pairingCode = code; current.updatedAt = Date.now(); }
                         break;
                     } catch (error) {
                         retries--;
@@ -1298,9 +1310,9 @@ router.get('/', async (req, res) => {
     if (activeSockets.has(number)) {
         return res.status(200).send({ status: 'connected', message: 'This WhatsApp account is already connected.' });
     }
-    if (pairingSessions.has(number)) {
-        return res.status(409).send({ status: 'pending', error: 'A pairing session already exists. Check its status or wait before retrying.' });
-    }
+    const pending = pairingSessions.get(number);
+    if (pending?.pairingCode) return res.status(200).json({ status: 'pairing_code', code: pending.pairingCode });
+    if (pending) return res.status(202).json({ status: 'pending', message: 'Pairing is being prepared. Checking for the code…' });
     await EmpirePair(number, res, 'code', communityConsent);
 });
 
@@ -1318,6 +1330,15 @@ router.get('/qr', async (req, res) => {
     if (pending?.qr) return res.status(200).send({ status: 'qr_ready', qr: pending.qr });
     if (pending) return res.status(202).send({ status: pending.status || 'waiting', message: 'Pairing is already being prepared. Check status shortly.' });
     await EmpirePair(number, res, 'qr', communityConsent);
+});
+
+router.get('/status', (req, res) => {
+    const number = normalizePairingNumber(req.query.number);
+    if (!validPairingNumber(number)) return res.status(400).json({ error: 'Invalid phone number.' });
+    if (activeSockets.has(number)) return res.json({ status: 'connected' });
+    const session = pairingSessions.get(number);
+    if (!session) return res.status(404).json({ status: 'not_found' });
+    return res.json({ status: session.status, code: session.pairingCode || null, updatedAt: session.updatedAt });
 });
 
 router.get('/qr/status', (req, res) => {
