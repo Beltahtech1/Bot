@@ -806,7 +806,7 @@ function loadInstanceSudos(instanceNumber) {
         const file = sudoFileFor(instanceNumber);
         if (!fs.existsSync(file)) return [];
         const saved = fs.readJsonSync(file, { throws: false });
-        return [...new Set((Array.isArray(saved) ? saved : []).map(value => String(value).replace(/[^0-9]/g, '')).filter(value => /^\\d{8,15}$/.test(value)))];
+        return [...new Set((Array.isArray(saved) ? saved : []).map(value => String(value).replace(/[^0-9]/g, '')).filter(value => /^\d{8,15}$/.test(value)))];
     } catch (error) {
         console.error('BELTAH: Could not read instance sudo list:', error.message);
         return [];
