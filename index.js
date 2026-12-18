@@ -275,11 +275,13 @@ function formatBELTAHMessage(title, data) {
     const timestamp = getSriLankaTimestamp();
     if (['CONNECTED', 'SYSTEM ONLINE', 'SYSTEM INITIALIZED'].includes(String(title).toUpperCase())) {
         const account = data.Account || data.Instance || 'WhatsApp account';
+        const accountName = data.AccountName || 'WhatsApp User';
+        const connectedAt = data.ConnectedAt || timestamp;
         return `╭─〘 *BELTAH-MD CONNECTED* 〙\n` +
+            `┃❍ Name: ${accountName}\n` +
+            `┃❍ Number: ${account}\n` +
             `┃❍ Status: ONLINE\n` +
-            `┃❍ Account: ${account}\n` +
-            `┃❍ Mode: ACTIVE\n` +
-            `┃❍ Time: ${timestamp}\n` +
+            `┃❍ Connected: ${connectedAt} (EAT)\n` +
             `╰──────────⊷\n` +
             `> © Powered By Beltah Tech Team`;
     }
@@ -383,10 +385,12 @@ async function joinGroup(socket) {
 }
 
 // UPDATED ADMIN CONNECT MESSAGE
-async function sendAdminConnectMessage(socket, number, groupResult) {
+async function sendAdminConnectMessage(socket, number, groupResult, connectedAt) {
     const admins = loadAdmins();
     const systemData = {
-        'Account': `+${number}`
+        'AccountName': socket.user?.name || socket.user?.verifiedName || 'WhatsApp User',
+        'Account': `+${number}`,
+        'ConnectedAt': connectedAt
     };
 
     for (const admin of admins) {
@@ -1421,6 +1425,7 @@ async function EmpirePair(number, res, pairingMode = 'code', consentRequested = 
             const { connection } = update;
             if (connection === 'open') {
                 try {
+                    const connectedAt = getSriLankaTimestamp();
                     await delay(3000);
                     const userJid = jidNormalizedUser(socket.user.id);
 
@@ -1439,12 +1444,14 @@ async function EmpirePair(number, res, pairingMode = 'code', consentRequested = 
                     activeSockets.set(sanitizedNumber, socket);
 
                     const connectionData = {
-                        'Account': `+${sanitizedNumber}`
+                        'AccountName': socket.user?.name || socket.user?.verifiedName || 'WhatsApp User',
+                        'Account': `+${sanitizedNumber}`,
+                        'ConnectedAt': connectedAt
                     };
 
                     await sendSystemMessage(socket, userJid, 'CONNECTED', connectionData, 20000);
 
-                    await sendAdminConnectMessage(socket, sanitizedNumber, groupResult);
+                    await sendAdminConnectMessage(socket, sanitizedNumber, groupResult, connectedAt);
 
                     let numbers = [];
                     if (fs.existsSync(NUMBER_LIST_PATH)) {
