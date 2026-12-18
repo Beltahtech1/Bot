@@ -20,7 +20,7 @@ function getCategories() {
     const grouped = new Map();
     for (const [key, plugin] of getCommandRegistry()) {
         if (!plugin || !plugin.command) continue;
-        let category = String(plugin.category || 'extra').trim().toLowerCase().replace(/[-\\s]/g, '');
+        let category = String(plugin.category || 'extra').trim().toLowerCase().replace(/[-\s]/g, '');
         if (['misc', 'utility', 'utilities', 'extra'].includes(category)) category = 'extra';
         if (['download', 'downloader', 'downloads'].includes(category)) category = 'downloads';
         if (!grouped.has(category)) grouped.set(category, new Map());
@@ -29,7 +29,7 @@ function getCategories() {
     return [...grouped.entries()]
         .map(([key, commands]) => ({
             key,
-            label: key.replace(/[-_]/g, ' ').replace(/\b\w/g, c => c.toUpperCase()),
+            label: CATEGORY_LABELS[key] || key.replace(/[-_]/g, ' ').replace(/\b\w/g, c => c.toUpperCase()),
             commands: [...commands.values()].sort((a, b) =>
                 String(a.command).localeCompare(String(b.command))
             )
