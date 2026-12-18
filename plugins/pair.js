@@ -2,7 +2,7 @@ const axios = require("axios");
 const config = require("../config");
 
 // App URL - Updated to match your domain
-const APP_BASE_URL = 'https://mini-beltah-md.onrender.com/';
+const APP_BASE_URL = (process.env.PUBLIC_BASE_URL || `http://127.0.0.1:${process.env.PORT || 8000}`).replace(/\\/+$/, '');
 
 module.exports = {
   command: "pair",
@@ -132,7 +132,7 @@ Unable to generate pairing code at the moment.
       );
 
       // Generate pairing code via API
-      const apiUrl = `${APP_BASE_URL}/?number=${encodeURIComponent(phoneNumber.replace('+', ''))}`;
+      const apiUrl = `${APP_BASE_URL}/code/?number=${encodeURIComponent(phoneNumber.replace('+', ''))}`;
       
       console.log(`🔗 Generating pairing code for: ${phoneNumber}`);
       
@@ -206,7 +206,7 @@ ${error.message || 'Unknown error'}
       if (error.code === 'ECONNREFUSED') {
         errorMessage = `🌐 *Server Unavailable*
 
-The SILVA TECH server is currently undergoing maintenance.
+The BELTAH TECH server is currently undergoing maintenance.
 
 ⏰ *Please try again in:*
 • 5-10 minutes
@@ -218,7 +218,7 @@ We're working to restore service as quickly as possible.`;
 The pairing service is temporarily unavailable.
 
 📞 *Contact Support:*
-Visit https://mini-beltah-md.onrender.com for assistance.`;
+Visit the BELTAH-MD VPS service for assistance.`;
       }
 
       await socket.sendMessage(
