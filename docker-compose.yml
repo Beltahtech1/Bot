@@ -1,0 +1,22 @@
+services:
+  beltah-md:
+    build: .
+    container_name: beltah-md
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: production
+      PORT: 8000
+      SESSION_BASE_PATH: /app/session
+    ports:
+      - "8000:8000"
+    volumes:
+      - beltah_sessions:/app/session
+      - beltah_database:/app/database
+    init: true
+    stop_grace_period: 20s
+
+volumes:
+  beltah_sessions:
+  beltah_database:
