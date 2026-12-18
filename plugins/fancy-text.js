@@ -17,7 +17,7 @@ module.exports = {
           text:
             "*Do you want to make your name fancy and stylish? ☺️♥️*\n" +
             "*Then type this 🥰🌹*\n\n" +
-            "*❮FANCY SILVA-MD❯*\n\n" +
+            "*❮FANCY BELTAH-MD-MD❯*\n\n" +
             "*When you type this, your name will appear in fancy text ☺️♥️*",
         }, { quoted: msg });
       }
@@ -32,7 +32,7 @@ module.exports = {
 
       const fonts = res.data.result.map(item => item.result).join("\n\n");
 
-      const resultText = `*"*Your name in fancy text ☺️💞*\n\n${fonts}\n\n*👑 MINI SILVA-MD BOT 👑*`;
+      const resultText = `*"*Your name in fancy text ☺️💞*\n\n${fonts}\n\n*👑 MINI BELTAH-MD-MD BOT 👑*`;
 
       await sock.sendMessage(from, { text: resultText }, { quoted: msg });
       await sock.sendMessage(from, { react: { text: "☺️", key: msg.key } });
