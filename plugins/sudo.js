@@ -10,6 +10,7 @@ module.exports = {
     const owner = String(process.env.OWNER_NUMBER || '').replace(/\D/g, '');
     const lines = [
       '╭─〘 *BELTAH-MD AUTHORIZED OWNERS* 〙',
+      '┃❍ Your access: ' + (role || 'AUTHORIZED'),
       '┃❍ SUPER OWNERS'
     ];
     superOwners.forEach((number, index) => lines.push('┃❍ ' + (index + 1) + '. +' + number));
