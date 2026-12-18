@@ -1,74 +1,122 @@
-const axios = require("axios");
-const fs = require("fs");
-const path = require("path");
-const { promisify } = require("util");
-const { exec } = require("child_process");
-const execAsync = promisify(exec);
+'use strict';
+
+const axios = require('axios');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { execFile } = require('child_process');
+const { promisify, pipeline } = require('util');
+
+const execFileAsync = promisify(execFile);
+const pipelineAsync = promisify(pipeline);
+const SCRAPER_URL = 'https://gist.githubusercontent.com/mrhansamala/c8b0a9588383ac16b1ec52a9b17b355f/raw/7a44b860924069048458136d0797b6eea425ed8a/scraper.py';
+
+function safeFileName(value) {
+  return path.basename(String(value || 'download.rar'))
+    .replace(/[\\/:*?"<>|\u0000-\u001f]/g, '')
+    .slice(0, 100) || 'download.rar';
+}
 
 module.exports = {
-  command: "dl",
-  description: "Extract direct .rar link and send file via WhatsApp",
-  use: ".dl <fuckingfast.co link>",
+  command: 'dl',
+  aliases: ['fddl', 'fastdl'],
+  description: 'Download a file from a supported FuckingFast link.',
+  category: 'download',
+  react: '⬇️',
+  usage: '.dl <fuckingfast.co link>',
 
-  async run(socket, msg, { text }) {
-    const sender = msg.key.remoteJid;
+  async execute(socket, msg, args = []) {
+    const chat = msg.key.remoteJid;
+    const input = args.join(' ').trim();
+    let scraperPath;
+    let downloadPath;
 
-    if (!text || !text.includes("fuckingfast.co")) {
-      return socket.sendMessage(sender, { text: "❌ Provide a valid `fuckingfast.co` link." }, { quoted: msg });
+    if (!input) {
+      return socket.sendMessage(chat, {
+        text: 'Usage: .dl <fuckingfast.co link>'
+      }, { quoted: msg });
     }
 
-    const scraperURL = "https://gist.githubusercontent.com/mrhansamala/c8b0a9588383ac16b1ec52a9b17b355f/raw/7a44b860924069048458136d0797b6eea425ed8a/scraper.py";
-    const scraperPath = path.join(__dirname, "scraper.py");
+    let parsed;
+    try {
+      parsed = new URL(input);
+    } catch {
+      return socket.sendMessage(chat, {
+        text: 'Please provide a valid HTTPS FuckingFast link.'
+      }, { quoted: msg });
+    }
+
+    const host = parsed.hostname.toLowerCase();
+    if (parsed.protocol !== 'https:' || !(host === 'fuckingfast.co' || host.endsWith('.fuckingfast.co'))) {
+      return socket.sendMessage(chat, {
+        text: 'Only HTTPS links from fuckingfast.co are supported.'
+      }, { quoted: msg });
+    }
 
     try {
-      // 1. Download scraper.py
-      const resp = await axios.get(scraperURL, { responseType: "stream" });
-      await new Promise((res, rej) =>
-        resp.data.pipe(fs.createWriteStream(scraperPath)).on("finish", res).on("error", rej)
-      );
+      await socket.sendMessage(chat, {
+        text: '⬇️ Preparing your download. This may take a moment...'
+      }, { quoted: msg });
 
-      // 2. Execute Python script
-      const { stdout, stderr } = await execAsync(`python3 "${scraperPath}" "${text}"`);
-      if (stderr) {
-        return socket.sendMessage(sender, { text: "❌ Script error: " + stderr }, { quoted: msg });
-      }
+      const tempDir = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'beltah-dl-'));
+      scraperPath = path.join(tempDir, 'scraper.py');
+      const response = await axios.get(SCRAPER_URL, {
+        responseType: 'arraybuffer',
+        timeout: 20000,
+        maxContentLength: 2 * 1024 * 1024
+      });
+      await fs.promises.writeFile(scraperPath, response.data);
 
-      const directLink = stdout.trim();
-      if (!directLink.startsWith("http")) {
-        return socket.sendMessage(sender, { text: "❌ Couldn't extract direct download link." }, { quoted: msg });
-      }
-
-      // 3. Download .rar file
-      const fname = decodeURIComponent(text.split("#")[1] || "game.rar");
-      const filePath = path.join(__dirname, fname);
-
-      const rarResp = await axios.get(directLink, {
-        responseType: "stream",
-        headers: { "User-Agent": "Mozilla/5.0" },
+      const { stdout } = await execFileAsync('python3', [scraperPath, input], {
+        timeout: 120000,
+        maxBuffer: 1024 * 1024,
+        windowsHide: true
       });
 
-      await new Promise((res, rej) =>
-        rarResp.data.pipe(fs.createWriteStream(filePath)).on("finish", res).on("error", rej)
-      );
+      const directLink = String(stdout || '').trim().split(/\r?\n/).pop();
+      let directUrl;
+      try {
+        directUrl = new URL(directLink);
+      } catch {
+        throw new Error('The downloader did not return a valid file URL.');
+      }
+      if (directUrl.protocol !== 'https:') {
+        throw new Error('The downloader returned an insecure file URL.');
+      }
 
-      // 4. Send the file via WhatsApp
-      await socket.sendMessage(
-        sender,
-        {
-          document: fs.readFileSync(filePath),
-          fileName: fname,
-          mimetype: "application/vnd.rar",
-          caption: "✅ Here is your RAR file",
-        },
-        { quoted: msg }
-      );
+      const fromFragment = parsed.hash ? decodeURIComponent(parsed.hash.slice(1)) : '';
+      const fileName = safeFileName(fromFragment || 'BELTAH-download.rar');
+      downloadPath = path.join(tempDir, fileName);
 
-      // 5. Clean up
-      fs.unlinkSync(filePath);
-      fs.unlinkSync(scraperPath);
-    } catch (e) {
-      console.error(e);
-      return socket.sendMessage(sender, { text: "❌ Error processing your request." }, { quoted: msg });
+      const fileResponse = await axios.get(directUrl.toString(), {
+        responseType: 'stream',
+        timeout: 120000,
+        maxContentLength: 150 * 1024 * 1024,
+        headers: { 'User-Agent': 'Mozilla/5.0' }
+      });
+      await pipelineAsync(fileResponse.data, fs.createWriteStream(downloadPath));
+
+      const stat = await fs.promises.stat(downloadPath);
+      if (!stat.size) throw new Error('The downloaded file is empty.');
+
+      await socket.sendMessage(chat, {
+        document: await fs.promises.readFile(downloadPath),
+        fileName,
+        mimetype: 'application/vnd.rar',
+        caption: '✅ Your download is ready.'
+      }, { quoted: msg });
+    } catch (error) {
+      console.error('[BELTAH DL]', error);
+      const message = error.code === 'ENOENT'
+        ? 'Python 3 is not installed on this host.'
+        : String(error.message || 'Download failed.').slice(0, 450);
+      await socket.sendMessage(chat, {
+        text: '❌ Download failed: ' + message
+      }, { quoted: msg });
+    } finally {
+      if (scraperPath) {
+        try { await fs.promises.rm(path.dirname(scraperPath), { recursive: true, force: true }); } catch (_) {}
+      }
     }
-  },
+  }
 };
