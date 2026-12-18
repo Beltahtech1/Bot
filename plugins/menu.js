@@ -20,7 +20,7 @@ function getCategories() {
     const grouped = new Map();
     for (const [, plugin] of getCommandRegistry()) {
         if (!plugin || !plugin.command) continue;
-        let category = String(plugin.category || 'extra').trim().toLowerCase().replace(/[-\\s]/g, '');
+        let category = String(plugin.category || 'extra').trim().toLowerCase().replace(/[-\s]/g, '');
         if (['misc', 'utility', 'utilities', 'extra'].includes(category)) category = 'extra';
         if (['download', 'downloader', 'downloads'].includes(category)) category = 'downloads';
         if (!grouped.has(category)) grouped.set(category, new Map());
@@ -29,7 +29,7 @@ function getCategories() {
     return [...grouped.entries()]
         .map(([key, commands]) => ({
             key,
-            label: CATEGORY_LABELS[key] || key.replace(/[-_]/g, ' ').replace(/\\b\\w/g, c => c.toUpperCase()),
+            label: CATEGORY_LABELS[key] || key.replace(/[-_]/g, ' ').replace(/\b\w/g, c => c.toUpperCase()),
             commands: [...commands.values()].sort((a, b) => String(a.command).localeCompare(String(b.command)))
         }))
         .filter(item => item.commands.length)
@@ -51,7 +51,7 @@ function formatHeader(title, lines) {
         '╰━━━━━━━━━━━━━━━┈⊷',
         '',
         '> Powered by BELTAH TECH'
-    ].join('\\n');
+    ].join('\n');
 }
 
 async function sendMenuImage(socket, chat, caption, quoted) {
@@ -116,7 +116,7 @@ async function handleNumber(socket, msg, rawNumber) {
     const category = session.categories[selected - 1];
     const prefix = (global.BELTAH_CONFIG && global.BELTAH_CONFIG.PREFIX) || config.PREFIX || '.';
     const lines = category.commands.map(plugin => {
-        const command = String(plugin.command || '').replace(/^\\./, '').toLowerCase();
+        const command = String(plugin.command || '').replace(/^\./, '').toLowerCase();
         const description = String(plugin.description || plugin.desc || '').trim();
         return `${prefix}${command}${description ? ` — ${description}` : ''}`;
     });
