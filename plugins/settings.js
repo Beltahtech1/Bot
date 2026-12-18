@@ -6,8 +6,7 @@ const KEYS = {
   autotyping: 'AUTO_TYPING',
   autorecording: 'AUTO_RECORDING',
   autoview: 'AUTO_VIEW_STATUS',
-  autolike: 'AUTO_LIKE_STATUS',
-  autovoice: 'AUTO_VOICE'
+  autolike: 'AUTO_LIKE_STATUS'
 };
 
 function settingsFile() {
