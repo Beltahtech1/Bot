@@ -61,8 +61,9 @@ const NUMBER_LIST_PATH = path.join(SESSION_BASE_PATH, 'numbers.json');
 const otpStore = new Map();
 const initializedMessages = new Map();
 
-// KEEP-ALIVE SYSTEM FOR RENDER
+// VPS SOCKET MAINTENANCE
 const KEEP_ALIVE_INTERVAL = 10 * 60 * 1000; // 10 minutes
+const SOCKET_MAX_AGE_MS = Number(process.env.SOCKET_MAX_AGE_MS || 0); // 0 keeps sessions connected until WhatsApp disconnects
 let keepAliveInterval;
 
 function startKeepAlive() {
@@ -70,13 +71,13 @@ function startKeepAlive() {
     
     keepAliveInterval = setInterval(async () => {
         try {
-            // Free-tier services are allowed to sleep; no self-ping is performed.
+            // VPS runtime: no platform-specific keep-alive ping is required.
             
             // Clean up inactive sockets
             const now = Date.now();
             for (const [number, socket] of activeSockets.entries()) {
                 const creationTime = socketCreationTime.get(number);
-                if (creationTime && (now - creationTime) > 24 * 60 * 60 * 1000) {
+                if (SOCKET_MAX_AGE_MS > 0 && creationTime && (now - creationTime) > SOCKET_MAX_AGE_MS) {
                     console.log(`🔄 Restarting 24h+ old socket: ${number}`);
                     socket.ws.close();
                     activeSockets.delete(number);
