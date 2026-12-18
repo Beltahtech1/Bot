@@ -105,7 +105,7 @@ ${shortLyrics}
       await sock.sendMessage(
         msg.key.remoteJid,
         {
-          text: `*❌ ERROR*\n\n*Oops! There seems to be a problem with my lyrics command 😥*\n\n*Error:* \`\`\`${err.message}\`\`\`\n\n> *SILVA-MD MINI BOT*`,
+          text: `*❌ ERROR*\n\n*Oops! There seems to be a problem with my lyrics command 😥*\n\n*Error:* \`\`\`${err.message}\`\`\`\n\n> *BELTAH-MD-MD MINI BOT*`,
         },
         { quoted: msg }
       );
