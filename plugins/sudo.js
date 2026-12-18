@@ -22,21 +22,25 @@ module.exports = {
   description: 'List bot owners and per-instance sudo users; add or remove sudo access.',
   category: 'owner',
   react: '👑',
-  async execute(sock, msg, args = [], instanceNumber) {
+  async execute(sock, msg, args = [], instanceNumber, invokedCommand) {
     const chat = msg.key.remoteJid;
     const prefix = global.BELTAH_CONFIG?.PREFIX || '.';
     const role = typeof global.BELTAH_GET_OWNER_ROLE === 'function'
       ? global.BELTAH_GET_OWNER_ROLE(msg, instanceNumber)
       : null;
     const mayManage = ['SUPER OWNER', 'OWNER', 'CONNECTED ACCOUNT OWNER'].includes(role);
-    const action = String(args[0] || 'list').toLowerCase();
+    const invoked = String(invokedCommand || '').toLowerCase();
+    const action = ['sudoadd', 'sudoremove', 'sudolist'].includes(invoked)
+      ? ({ sudoadd: 'add', sudoremove: 'remove', sudolist: 'list' })[invoked]
+      : String(args[0] || 'list').toLowerCase();
+    const targetArg = ['sudoadd', 'sudoremove'].includes(invoked) ? args[0] : args[1];
     const current = typeof global.BELTAH_LOAD_SUDOS === 'function'
       ? global.BELTAH_LOAD_SUDOS(instanceNumber)
       : [];
 
     if (['add', 'sudoadd', 'grant'].includes(action)) {
       if (!mayManage) return sock.sendMessage(chat, { text: '⛔ Only a super owner, configured owner, or the connected WhatsApp account can add sudo users.' }, { quoted: msg });
-      let target = cleanNumber(args[1]);
+      let target = cleanNumber(targetArg);
       if (!target) target = getQuotedSender(msg);
       if (!target) return sock.sendMessage(chat, {
         text: 'Usage: ' + prefix + 'sudoadd 2547XXXXXXXX\nOr reply to the person’s message with ' + prefix + 'sudoadd'
@@ -57,7 +61,7 @@ module.exports = {
 
     if (['remove', 'del', 'delete', 'revoke', 'sudoRemove'.toLowerCase()].includes(action)) {
       if (!mayManage) return sock.sendMessage(chat, { text: '⛔ Only a super owner, configured owner, or the connected WhatsApp account can remove sudo users.' }, { quoted: msg });
-      const target = cleanNumber(args[1]) || getQuotedSender(msg);
+      const target = cleanNumber(targetArg) || getQuotedSender(msg);
       if (!target) return sock.sendMessage(chat, { text: 'Usage: ' + prefix + 'sudoremove 2547XXXXXXXX (or reply to their message).' }, { quoted: msg });
       if (!current.includes(target)) return sock.sendMessage(chat, { text: 'ℹ️ +' + target + ' is not on this bot instance’s sudo list.' }, { quoted: msg });
       const updated = current.filter(value => value !== target);
