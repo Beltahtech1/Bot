@@ -1,205 +1,106 @@
-// ──────────────────────────────────────────────────────────────
-//  BELTAH-MD MD – MENU
-// ──────────────────────────────────────────────────────────────
 const config = require('../config');
-const axios = require('axios');
 
-const IMAGES = [
-'https://files.catbox.moe/9l9k6x.jpg',
-// Add more images later
-];
+const MENU_SESSIONS = new Map();
+const SESSION_TTL = 5 * 60 * 1000;
 
-/**
- * Read More Spoiler (WhatsApp Hack)
- */
-const READ_MORE = '\u200B'.repeat(4001);
-
-/**
- * Dynamic Uptime
- */
-function getUptime() {
-const uptime = process.uptime();
-const hours = Math.floor(uptime / 3600);
-const minutes = Math.floor((uptime % 3600) / 60);
-const seconds = Math.floor(uptime % 60);
-return `${hours}h ${minutes}m ${seconds}s`;
+function getCommandRegistry() {
+    const registry = global.BELTAH_COMMANDS;
+    if (registry instanceof Map) return [...registry.entries()];
+    return [];
 }
 
-/**
- * Full Help Message
- */
-const HELP_MESSAGE = `# BELTAH-MINI-BOT
-╭━━━〔 ⚡ BELTAH-MD BOT ⚡ 〕━━━┈⊷
-┃⚙️ USER: ${config.BOT_NAME || 'Beltah MD'}
-┃🌐 MODE: PUBLIC
-┃💠 PREFIX: ${config.PREFIX}
-┃🧠 VERSION: 1.0.0
-┃🕐 UPTIME: ${getUptime()}
-╰━━━━━━━━━━━━━━━┈⊷
-
-👋 Welcome to Beltah MD — your digital powerhouse 💫
-${READ_MORE}
-
-# 📥 DOWNLOAD COMMANDS
-╭━━━〔 🔽 DOWNLOAD 〕━━━┈⊷
-┃📥 • SONG
-┃📥 • VIDEO  
-┃📥 • TIKTOK
-┃📥 • FB
-┃📥 • APK
-┃📥 • IMG
-╰━━━━━━━━━━━━━━━┈⊷
-
-Download media from various platforms with ease!
-${READ_MORE}
-
-# 🔍 SEARCH COMMANDS
-╭━━━〔 🔍 SEARCH 〕━━━┈⊷
-┃🔎 • YTS
-┃🔎 • LYRICS
-╰━━━━━━━━━━━━━━━┈⊷
-
-Search for movies, music lyrics and more!
-${READ_MORE}
-
-# 🧭 MAIN COMMANDS  
-╭━━━〔 🧭 MAIN 〕━━━┈⊷
-┃⚡ • ALIVE
-┃⚡ • PING
-┃⚡ • UPTIME
-┃⚡ • SYSTEM
-┃⚡ • HELP
-┃⚡ • OWNER
-╰━━━━━━━━━━━━━━━┈⊷
-
-Essential bot commands and utilities!
-${READ_MORE}
-
-# 🛠️ EXTRA COMMANDS
-╭━━━〔 🛠️ EXTRA 〕━━━┈⊷
-┃✨ • VV
-┃✨ • DELETE
-╰━━━━━━━━━━━━━━━┈⊷
-
-Additional utility commands!
-${READ_MORE}
-
-# 👥 GROUP COMMANDS
-╭━━━〔 👥 GROUP 〕━━━┈⊷
-┃💬 • HIDETAG
-┃💬 • DELETE
-┃💬 • MUTE
-┃💬 • UNMUTE
-╰━━━━━━━━━━���━━━━┈⊷
-
-Manage your groups efficiently!
-${READ_MORE}
-
-# 🙋 USER COMMANDS
-╭━━━〔 🙋 USER 〕━━━┈⊷
-┃🔒 • BLOCK
-┃🔓 • UNBLOCK
-┃🧾 • AUTOBIO
-╰━━━━━━━━━━━━━━━┈⊷
-
-User management and utilities!
-${READ_MORE}
-
-# 🤖 AI COMMANDS
-╭━━━〔 🤖 AI 〕━━━┈⊷
-┃🧠 • AI
-┃🧠 • GPT
-╰━━━━━━━━━━━━━━━┈⊷
-
-Artificial Intelligence powered features!
-${READ_MORE}
-
-# 🎙️ CONVERT COMMANDS
-╭━━━〔 🎙️ CONVERT 〕━━━┈⊷
-┃🔊 • TTS
-╰━━━━━━━━━━━━━━━┈⊷
-
-Text-to-speech and conversion tools!
-${READ_MORE}
-
-# 📞 CONTACT & SUPPORT
-🎮 BELTAH MINI BOT 🎮
-
-💬 DEVELOPER:
-* Beltah Tech 254 🇰🇪 
-
-📢 SUPPORT CHANNEL:
-https://whatsapp.com/channel/0029VaRHDBKKmCPKp9B2uH2F
-
-👥 SUPPORT GROUP:
-https://chat.whatsapp.com/J1h8UQencpe7wTwvS7hHxj
-
-Powered by Beltah Tech Team`.trim();
-
-/**
- * Pick Random Item from Array
- */
-const pickRandom = (arr) => arr.length ? arr[Math.floor(Math.random() * arr.length)] : null;
-
-/**
- * Send Text-Based Menu (No Slides)
- */
-const sendTextMenu = async (sock, chatId, message, pushname = "there") => {
-const quoted = message || null;
-
-try {
-const personalizedHelpMessage = HELP_MESSAGE.replace(/\$\{config\.BOT_NAME[^}]*\}/g, pushname);
-const imageUrl = pickRandom(IMAGES);
-
-await sock.sendMessage(chatId, {
-image: { url: imageUrl },
-caption: personalizedHelpMessage
-}, { quoted });
-
-} catch (error) {
-console.error('Menu Error:', error);
-
-// Fallback to text-only menu
-const fallbackMenu = `
-╭━━━〔 ⚡ BELTAH MD BOT ⚡ 〕━━━┈⊷
-┃⚙️ USER: ${pushname}
-┃🌐 MODE: PUBLIC
-┃💠 PREFIX: ${config.PREFIX}
-┃🧠 VERSION: 1.0.0
-╰━━━━━━━━━━━━━━━┈⊷
-
-👋 Hey ${pushname}! Use .help [category] for specific commands!
-Type .download, .search, .main, .group, .ai, etc.
-`.trim();
-
-await sock.sendMessage(chatId, { 
-text: fallbackMenu 
-}, { quoted });
+function getCategories() {
+    const grouped = new Map();
+    for (const [key, plugin] of getCommandRegistry()) {
+        if (!plugin || !plugin.command) continue;
+        const category = String(plugin.category || 'Extra').trim().toLowerCase();
+        if (!grouped.has(category)) grouped.set(category, new Map());
+        grouped.get(category).set(String(plugin.command).toLowerCase(), plugin);
+    }
+    return [...grouped.entries()]
+        .map(([key, commands]) => ({
+            key,
+            label: key.replace(/[-_]/g, ' ').replace(/\b\w/g, c => c.toUpperCase()),
+            commands: [...commands.values()].sort((a, b) =>
+                String(a.command).localeCompare(String(b.command))
+            )
+        }))
+        .filter(item => item.commands.length)
+        .sort((a, b) => a.label.localeCompare(b.label));
 }
-};
 
-/**
- * Main Menu Command
- */
+function rememberMenu(chat, categories) {
+    MENU_SESSIONS.set(chat, { categories, createdAt: Date.now() });
+}
+
+function formatHeader(title, lines) {
+    return [
+        `╭─〘 *${title}* 〙`,
+        ...lines.map(line => `┃❍ ${line}`),
+        '╰──────────⊷',
+        '>  © Powered By Beltah Tech Team'
+    ].join('\n');
+}
+
+async function sendMainMenu(socket, msg) {
+    const chat = msg.key.remoteJid;
+    const categories = getCategories();
+    if (!categories.length) {
+        return socket.sendMessage(chat, { text: 'No command categories are currently available.' }, { quoted: msg });
+    }
+
+    rememberMenu(chat, categories);
+    const lines = categories.map((item, index) => `${index + 1}. ${item.label} (${item.commands.length})`);
+    const header = formatHeader('BELTAH-MD COMMAND MENU', [
+        `User: ${msg.pushName || 'there'}`,
+        `Prefix: ${config.PREFIX}`,
+        ...lines,
+        '',
+        'Reply with a section number to view its commands.',
+        `Example: 1`
+    ]);
+
+    await socket.sendMessage(chat, { text: header }, { quoted: msg });
+}
+
+async function handleNumber(socket, msg, rawNumber) {
+    const chat = msg.key.remoteJid;
+    const session = MENU_SESSIONS.get(chat);
+    if (!session || Date.now() - session.createdAt > SESSION_TTL) {
+        MENU_SESSIONS.delete(chat);
+        return false;
+    }
+
+    const selected = Number(rawNumber);
+    if (!Number.isInteger(selected) || selected < 1 || selected > session.categories.length) {
+        return false;
+    }
+
+    const category = session.categories[selected - 1];
+    const lines = category.commands.map(plugin => {
+        const command = String(plugin.command || '').replace(/^\./, '').toLowerCase();
+        const description = String(plugin.description || plugin.desc || '').trim();
+        return `${config.PREFIX}${command}${description ? ` — ${description}` : ''}`;
+    });
+
+    MENU_SESSIONS.delete(chat);
+    const text = formatHeader(`${category.label.toUpperCase()} COMMANDS`, [
+        ...lines,
+        '',
+        `Use: ${config.PREFIX}command`,
+        `Type ${config.PREFIX}menu to return to the sections.`
+    ]);
+    await socket.sendMessage(chat, { text }, { quoted: msg });
+    return true;
+}
+
 module.exports = {
-command: "menu",
-description: "To get the full command menu.",
-react: "♻️",
-category: "main",
-execute: async (socket, msg, args, number) => {
-try {
-const from = msg.key.remoteJid;
-const sender = msg.key.participant || from;
-const pushname = msg.pushName || "there";
-
-// Send the text-based menu
-await sendTextMenu(socket, sender, msg, pushname);
-
-} catch (e) {  
-console.error(e);  
-await socket.sendMessage(msg.key.remoteJid, {   
-text: `❌ ERROR: ${e.message}`   
-}, { quoted: msg });  
-}
-}
+    command: 'menu',
+    alias: ['commands', 'list', 'allmenu'],
+    description: 'Show numbered command categories and their commands.',
+    category: 'main',
+    react: '📖',
+    rememberMenu,
+    handleNumber,
+    execute: async (socket, msg) => sendMainMenu(socket, msg)
 };
