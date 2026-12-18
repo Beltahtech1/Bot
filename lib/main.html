@@ -1258,16 +1258,16 @@
 
   <script>
     // Configuration
-    const API_BASE = 'https://silva-md-backend.onrender.com/api';
+    const API_BASE = 'https://beltah-md-backend.onrender.com/api';
     const CONFIG = {
-      APP_NAME: 'Silva MD Mini Bot',
+      APP_NAME: 'beltah MD Mini Bot',
       PAIRING_ENDPOINT: '/code'  // Using your /code endpoint
     };
 
     // State management
     let state = {
       currentUser: null,
-      authToken: localStorage.getItem('silva_token'),
+      authToken: localStorage.getItem('beltah_token'),
       botConfig: {
         LANG: 'en',
         WELCOME: 'true',
@@ -1367,7 +1367,7 @@
         state.botConfig.PREFIX = elements.configPrefix.value;
         
         // Save to localStorage
-        localStorage.setItem('silva_bot_config', JSON.stringify(state.botConfig));
+        localStorage.setItem('beltah_bot_config', JSON.stringify(state.botConfig));
       },
 
       // Toggle config visibility
@@ -1464,8 +1464,8 @@
           state.currentUser = data.user;
           state.authToken = data.token;
           
-          localStorage.setItem('silva_token', state.authToken);
-          localStorage.setItem('silva_user', JSON.stringify(state.currentUser));
+          localStorage.setItem('beltah_token', state.authToken);
+          localStorage.setItem('beltah_user', JSON.stringify(state.currentUser));
 
           this.showBotView();
           ui.showMessage('Login successful!', 'success', 'auth-message');
@@ -1506,8 +1506,8 @@
           state.currentUser = data.user;
           state.authToken = data.token;
           
-          localStorage.setItem('silva_token', state.authToken);
-          localStorage.setItem('silva_user', JSON.stringify(state.currentUser));
+          localStorage.setItem('beltah_token', state.authToken);
+          localStorage.setItem('beltah_user', JSON.stringify(state.currentUser));
 
           this.showBotView();
           ui.showMessage('Account created successfully!', 'success', 'signup-message');
@@ -1523,8 +1523,8 @@
         state.currentUser = null;
         state.authToken = null;
         
-        localStorage.removeItem('silva_token');
-        localStorage.removeItem('silva_user');
+        localStorage.removeItem('beltah_token');
+        localStorage.removeItem('beltah_user');
         
         this.showAuthView();
         ui.clearMessages();
@@ -1559,7 +1559,7 @@
 
       loadBotConfig() {
         // Load config from localStorage or use defaults
-        const savedConfig = localStorage.getItem('silva_bot_config');
+        const savedConfig = localStorage.getItem('beltah_bot_config');
         if (savedConfig) {
           state.botConfig = { ...state.botConfig, ...JSON.parse(savedConfig) };
         }
@@ -1568,8 +1568,8 @@
       },
 
       async checkExistingAuth() {
-        const token = localStorage.getItem('silva_token');
-        const userStr = localStorage.getItem('silva_user');
+        const token = localStorage.getItem('beltah_token');
+        const userStr = localStorage.getItem('beltah_user');
         
         if (token && userStr) {
           try {
@@ -1603,7 +1603,7 @@
     const sessionManager = {
       async loadSessions() {
         // For demo purposes, we'll use localStorage
-        const sessions = JSON.parse(localStorage.getItem('silva_sessions') || '[]');
+        const sessions = JSON.parse(localStorage.getItem('beltah_sessions') || '[]');
         state.activeSessions = sessions;
         ui.renderSessions(sessions);
       },
@@ -1616,13 +1616,13 @@
         };
         
         state.activeSessions.push(session);
-        localStorage.setItem('silva_sessions', JSON.stringify(state.activeSessions));
+        localStorage.setItem('beltah_sessions', JSON.stringify(state.activeSessions));
         ui.renderSessions(state.activeSessions);
       },
 
       async disconnect(number) {
         state.activeSessions = state.activeSessions.filter(s => s.number !== number);
-        localStorage.setItem('silva_sessions', JSON.stringify(state.activeSessions));
+        localStorage.setItem('beltah_sessions', JSON.stringify(state.activeSessions));
         ui.renderSessions(state.activeSessions);
         ui.showSuccess(`Disconnected session: ${number}`);
       },
