@@ -44,7 +44,7 @@ function gitInfo(root) {
 
 module.exports = {
   command: 'host',
-  aliases: ['where', 'hosting', 'platform', 'runtime', 'serverinfo', 'botlocation'],
+  aliases: ['where', 'hosting', 'platform', 'botlocation'],
   description: 'Show the hosting platform and runtime location',
   category: 'info',
   react: '🖥️',
