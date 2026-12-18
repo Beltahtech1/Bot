@@ -31,7 +31,7 @@ module.exports = {
       '',
       'Your assistant is active and ready.',
       '> Powered by BELTAH TECH'
-    ].join('\\n');
+    ].join('\n');
 
     try {
       await sock.sendMessage(chat, { image: { url: STATUS_IMAGE }, caption }, { quoted: msg });
