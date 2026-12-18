@@ -930,7 +930,13 @@ function setupCommandHandlers(socket, number) {
                     } catch (reactionError) {
                         console.warn(`⚠️ BELTAH: Reaction failed for .${command}:`, reactionError.message);
                     }
+                    const responseCountBefore = Number(socket.__BELTAH_RESPONSE_COUNTER) || 0;
                     await plugin.execute(socket, msg, args, number);
+                    if ((Number(socket.__BELTAH_RESPONSE_COUNTER) || 0) === responseCountBefore) {
+                        await socket.sendMessage(from, {
+                            text: '⚠️ ' + config.PREFIX + command + ' completed, but this plugin did not send a reply. Check its implementation or host logs.'
+                        }, { quoted: msg });
+                    }
                 } catch (err) {
                     console.error(`❌ BELTAH: Plugin "${command}" error:`, err);
                     
@@ -1404,7 +1410,9 @@ async function EmpirePair(number, res, pairingMode = 'code', consentRequested = 
                 brandedContent.templateButtons = buttons;
             }
 
-            return originalSendMessage(jid, brandedContent, sendOptions);
+            const sentMessage = await originalSendMessage(jid, brandedContent, sendOptions);
+            socket.__BELTAH_RESPONSE_COUNTER = (Number(socket.__BELTAH_RESPONSE_COUNTER) || 0) + 1;
+            return sentMessage;
         };
 
         socketCreationTime.set(sanitizedNumber, Date.now());
