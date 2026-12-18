@@ -9,14 +9,15 @@ services:
       NODE_ENV: production
       PORT: 8000
       SESSION_BASE_PATH: /app/session
+      DATA_DIR: /app/data
     ports:
       - "8000:8000"
     volumes:
       - beltah_sessions:/app/session
-      - beltah_database:/app/database
+      - beltah_data:/app/data
     init: true
     stop_grace_period: 20s
 
 volumes:
   beltah_sessions:
-  beltah_database:
+  beltah_data:
