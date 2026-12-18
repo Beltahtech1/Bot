@@ -31,7 +31,7 @@ module.exports = {
 
     scheduled.push({
       to: toNumber + '@s.whatsapp.net',
-      caption: caption + '\n\n_MINI SILVA MD_',
+      caption: caption + '\n\n_MINI BELTAH-MD MD_',
       sendAt: sendTime.valueOf(),
     });
 
