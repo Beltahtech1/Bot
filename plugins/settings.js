@@ -35,7 +35,7 @@ module.exports = {
       const lines = [
         '╭─〘 *BELTAH-MD SETTINGS* 〙',
         '┃❍ Prefix: ' + config.PREFIX,
-        ...Object.entries(KEYS).map(([name, key]) => '┃❍ ' + name + ': ' + (config[key] ? 'ON' : 'OFF')),
+        ...Object.entries(KEYS).map(([name, key]) => '┃❍ ' + name + ': ' + ((config[key] === true || String(config[key]).toLowerCase() === 'true') ? 'ON' : 'OFF')),
         '╰──────────⊷',
         'Commands:',
         config.PREFIX + 'settings prefix !',
@@ -64,7 +64,7 @@ module.exports = {
     if (!['on', 'off', 'true', 'false'].includes(value)) {
       return sock.sendMessage(chat, { text: 'Usage: ' + config.PREFIX + 'settings ' + action + ' on|off' }, { quoted: msg });
     }
-    config[key] = ['on', 'true'].includes(value);
+    config[key] = ['on', 'true'].includes(value) ? 'true' : 'false';
     await save(config);
     await sock.sendMessage(chat, {
       text: '✅ ' + action + ' is now ' + (config[key] ? 'ON' : 'OFF') + '. The setting is active immediately and persists after restart.'
