@@ -51,6 +51,20 @@ const config = {
     GIST_URL: process.env.GIST_URL || ''
 };
 
+// Load persisted runtime settings without exposing or modifying host environment secrets.
+const SETTINGS_FILE = path.join(process.env.DATA_DIR || path.join(__dirname, 'data'), 'bot-settings.json');
+try {
+    if (fs.existsSync(SETTINGS_FILE)) {
+        const saved = fs.readJsonSync(SETTINGS_FILE, { throws: false }) || {};
+        for (const key of ['PREFIX', 'WELCOME', 'AUTO_VIEW_STATUS', 'AUTO_VOICE', 'AUTO_LIKE_STATUS', 'AUTO_RECORDING', 'AUTO_TYPING']) {
+            if (Object.prototype.hasOwnProperty.call(saved, key)) config[key] = saved[key];
+        }
+    }
+} catch (settingsError) {
+    console.error('BELTAH: Could not load saved settings:', settingsError.message);
+}
+
+global.BELTAH_CONFIG = config;
 const octokit = new Octokit({ auth: process.env.GITHUB_TOKEN });
 const owner = process.env.OWNER;
 const repo = process.env.REPO;
@@ -63,6 +77,12 @@ const SESSION_BASE_PATH = process.env.SESSION_BASE_PATH || path.join(__dirname, 
 const NUMBER_LIST_PATH = path.join(SESSION_BASE_PATH, 'numbers.json');
 const otpStore = new Map();
 const initializedMessages = new Map();
+
+global.BELTAH_RUNTIME = {
+    startedAt: Date.now(),
+    getActiveSessions: () => activeSockets.size,
+    getConnectedNumbers: () => [...activeSockets.keys()]
+};
 
 // VPS SOCKET MAINTENANCE
 const KEEP_ALIVE_INTERVAL = 10 * 60 * 1000; // 10 minutes
@@ -718,8 +738,38 @@ if (fs.existsSync(pluginDir)) {
     }
 }
 
-// Expose the loaded command registry to the dynamic menu plugin.
+// Expose the loaded command registry to plugins and support safe hot reloads.
 global.BELTAH_COMMANDS = plugins;
+global.BELTAH_RELOAD_PLUGINS = () => {
+    const loaded = [];
+    const failed = [];
+    plugins.clear();
+    for (const file of fs.readdirSync(pluginDir).filter(name => name.endsWith('.js') && !name.startsWith('_')).sort()) {
+        const fullPath = path.join(pluginDir, file);
+        try {
+            delete require.cache[require.resolve(fullPath)];
+            const plugin = require(fullPath);
+            if (!plugin || typeof plugin.execute !== 'function' || !plugin.command) {
+                failed.push(file + ': invalid plugin export');
+                continue;
+            }
+            const canonical = String(plugin.command).toLowerCase();
+            registerPluginCommand(canonical, plugin, file);
+            const aliases = new Set([
+                ...(Array.isArray(plugin.alias) ? plugin.alias : []),
+                ...(Array.isArray(plugin.aliases) ? plugin.aliases : []),
+                ...(COMMAND_ALIASES[canonical] || []),
+                path.basename(file, '.js').toLowerCase()
+            ]);
+            for (const alias of aliases) registerPluginCommand(alias, plugin, file);
+            loaded.push(canonical);
+        } catch (error) {
+            failed.push(file + ': ' + error.message);
+        }
+    }
+    global.BELTAH_COMMANDS = plugins;
+    return { loaded, failed };
+};
 
 // Main sudo developers plus the owner configured in OWNER_NUMBER.
 const MAIN_SUDO_NUMBERS = ['254114141192', '254737681758'];
@@ -740,13 +790,21 @@ function getMessageSenderNumbers(msg) {
     return [...new Set(candidates.map(extractPhoneNumber).filter(Boolean))];
 }
 
-function isAuthorizedCommandUser(msg) {
+function getOwnerRole(msg) {
+    const numbers = getMessageSenderNumbers(msg);
+    if (numbers.some(number => MAIN_SUDO_NUMBERS.includes(number))) return 'SUPER OWNER';
     const ownerNumber = String(config.OWNER_NUMBER || '').replace(/[^0-9]/g, '');
-    const allowed = new Set([...MAIN_SUDO_NUMBERS, ...(ownerNumber ? [ownerNumber] : [])]);
-    return getMessageSenderNumbers(msg).some(number => allowed.has(number));
+    if (ownerNumber && numbers.includes(ownerNumber)) return 'OWNER';
+    return null;
+}
+
+function isAuthorizedCommandUser(msg) {
+    return Boolean(getOwnerRole(msg));
 }
 
 global.BELTAH_IS_AUTHORIZED = isAuthorizedCommandUser;
+global.BELTAH_GET_OWNER_ROLE = getOwnerRole;
+global.BELTAH_SUPER_OWNERS = [...MAIN_SUDO_NUMBERS];
 
 function unwrapIncomingMessage(message) {
     let content = message;
@@ -829,11 +887,22 @@ function setupCommandHandlers(socket, number) {
 
             if (!isAuthorizedCommandUser(msg)) {
                 console.log(`⛔ BELTAH: Unauthorized command attempt from ${msg.key?.participant || from}`);
+                await socket.sendMessage(from, {
+                    text: '⛔ This bot is currently restricted to its registered owner and super owners.'
+                }, { quoted: msg });
                 if (config.AUTO_TYPING === 'true') await socket.sendPresenceUpdate('paused', from);
                 return;
             }
 
             console.log(`🎯 BELTAH: Command: ${command} from ${from}`);
+
+            if (!plugins.has(command)) {
+                await socket.sendMessage(from, {
+                    text: `❓ Unknown command: ${config.PREFIX}${command}\\n\\nUse ${config.PREFIX}menu to see available commands.`
+                }, { quoted: msg });
+                if (config.AUTO_TYPING === 'true') await socket.sendPresenceUpdate('paused', from);
+                return;
+            }
 
             if (plugins.has(command)) {
                 const plugin = plugins.get(command);
@@ -869,7 +938,13 @@ function setupCommandHandlers(socket, number) {
                         'System': 'BELTAH'
                     };
 
-                    await sendSystemMessage(socket, from, 'SYSTEM ERROR', errorData, 15000);
+                    try {
+                        await socket.sendMessage(from, {
+                            text: `❌ *COMMAND FAILED: ${config.PREFIX}${command}*\\n\\n${String(err.message || err).slice(0, 700)}\\n\\nPlease check the host logs if this continues.`
+                        }, { quoted: msg });
+                    } catch (replyError) {
+                        console.error('BELTAH: Could not send plugin error reply:', replyError.message);
+                    }
                 }
             }
 
