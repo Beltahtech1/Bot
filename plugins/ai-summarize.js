@@ -1,65 +1,59 @@
-const fs = require('fs');
+'use strict';
+
 const pdfParse = require('pdf-parse');
 const { downloadContentFromMessage } = require('@whiskeysockets/baileys');
-const fetch = (...args) => import('node-fetch').then(({ default: fetch }) => fetch(...args));
+const { generateAI } = require('../lib/ai');
 
 module.exports = {
   command: 'aisummary',
-  description: 'Summarize document using Gemini AI',
-  execute: async (socket, msg, args) => {
+  alias: ['summary', 'summarize', 'pdfsummary'],
+  description: 'Summarize a replied-to PDF or TXT document with free AI',
+  category: 'AI',
+  react: '📄',
+
+  execute: async (socket, msg) => {
     const sender = msg.key.remoteJid;
-    const quoted = msg.message?.extendedTextMessage?.contextInfo?.quotedMessage;
-    const doc = quoted?.documentMessage;
+    const context = msg.message?.extendedTextMessage?.contextInfo
+      || msg.message?.imageMessage?.contextInfo
+      || msg.message?.documentMessage?.contextInfo;
+    const doc = context?.quotedMessage?.documentMessage;
 
     if (!doc) {
-      return socket.sendMessage(sender, { text: '📎 Please reply to a PDF or TXT file using .summary' });
+      return socket.sendMessage(sender, {
+        text: 'Reply to a PDF or TXT document with .aisummary to summarize it.'
+      }, { quoted: msg });
     }
 
-    const mime = doc.mimetype;
-    const stream = await downloadContentFromMessage(doc, 'document');
-    let buffer = Buffer.from([]);
-    for await (const chunk of stream) buffer = Buffer.concat([buffer, chunk]);
+    try {
+      const stream = await downloadContentFromMessage(doc, 'document');
+      let buffer = Buffer.alloc(0);
+      for await (const chunk of stream) buffer = Buffer.concat([buffer, chunk]);
 
-    let textContent = '';
-    if (mime === 'application/pdf') {
-      const data = await pdfParse(buffer);
-      textContent = data.text;
-    } else if (mime === 'text/plain') {
-      textContent = buffer.toString('utf-8');
-    } else {
-      return socket.sendMessage(sender, { text: '❌ Only PDF or TXT files are supported.' });
+      let content = '';
+      if (doc.mimetype === 'application/pdf' || (doc.fileName || '').toLowerCase().endsWith('.pdf')) {
+        const parsed = await pdfParse(buffer);
+        content = parsed.text || '';
+      } else if (doc.mimetype === 'text/plain' || (doc.fileName || '').toLowerCase().endsWith('.txt')) {
+        content = buffer.toString('utf8');
+      } else {
+        return socket.sendMessage(sender, { text: 'Only PDF and TXT documents are supported.' }, { quoted: msg });
+      }
+
+      if (!content.trim()) {
+        return socket.sendMessage(sender, { text: 'I could not extract readable text from that document.' }, { quoted: msg });
+      }
+
+      const result = await generateAI(content.slice(0, 14000), {
+        systemPrompt: 'Summarize the supplied document accurately. Use clear headings and bullet points. Do not invent details.'
+      });
+      await socket.sendMessage(sender, {
+        text: '*BELTAH-MD DOCUMENT SUMMARY*\n\n' + result.text.slice(0, 12000) + '\n\n_Engine: ' + result.provider + '_'
+      }, { quoted: msg });
+    } catch (error) {
+      console.error('[BELTAH AI SUMMARY]', error);
+      await socket.sendMessage(sender, {
+        text: '❌ Could not summarize this document: ' + String(error.message || 'AI service unavailable').slice(0, 500)
+      }, { quoted: msg });
     }
-
-    if (!textContent.trim()) {
-      return socket.sendMessage(sender, { text: '❗ Document seems empty.' });
-    }
-
-    const summary = await getGeminiSummary(textContent);
-    await socket.sendMessage(sender, {
-      text: `🧠 *Beltah AI Summary:*\n\n${summary}`,
-      contextInfo: { forwardingScore: 999, isForwarded: true }
-    });
   }
 };
-
-async function getGeminiSummary(text) {
-  const API_KEY = 'AIzaSyCWP5przqNEqXkcJWN990C-qsbR1AIuBSo'; 
-  const url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-pro:generateContent';
-
-  const body = {
-    contents: [
-      {
-        parts: [{ text: `Summarize this:\n\n${text.slice(0, 10000)}` }]
-      }
-    ]
-  };
-
-  const res = await fetch(`${url}?key=${API_KEY}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body)
-  });
-
-  const data = await res.json();
-  return data?.candidates?.[0]?.content?.parts?.[0]?.text || 'No summary returned.';
-}
