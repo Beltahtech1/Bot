@@ -1,61 +1,45 @@
-const axios = require('axios');
+'use strict';
 
-// 🤖 AI / GPT Command — Mini Bot Version
+const { generateAI } = require('../lib/ai');
+
 module.exports = {
   command: 'ai',
-  alias: ['gpt', 'ask', 'chatgpt', 'bing'],
-  description: 'Chat with AI using your Heroku API',
+  alias: ['gpt', 'ask', 'chatgpt', 'bing', 'gemini', 'copilot'],
+  description: 'Ask AI using free public AI services (no API key)',
   category: 'AI',
-  react: '💭',
-  usage: '.ai <sawal>',
-  
+  react: '🤖',
+  usage: '.ai <question>',
+
   execute: async (socket, msg, args) => {
     const sender = msg.key.remoteJid;
-    const q = args.join(" ");
-    
-    // 🤔 agar user ne question nahi diya
-    if (!q) {
-      return await socket.sendMessage(sender, {
-        text: "*DO YOU HAVE ANY QUESTION 🤔 AND YOU ARE NOT GETTING THE ANSWER 🥺*\n*SO I WILL FIND THE ANSWER FOR YOU 😇*\n\n*WRITE LIKE THIS ☺️👇*\n\n*GPT ❮YOUR QUESTION❯*\n*AI ❮YOUR QUESTION❯*\n\n*WHEN YOU WRITE LIKE THIS, YOU WILL GET YOUR ANSWER 😍❤️*"
+    const question = args.join(' ').trim();
+
+    if (!question) {
+      return socket.sendMessage(sender, {
+        text: '*BELTAH-MD AI*\n\nAsk me anything with:\n.ai <your question>\n\nExamples:\n.ai Explain how solar energy works\n.gpt Write a short business plan'
       }, { quoted: msg });
     }
 
+    await socket.sendMessage(sender, { react: { text: '🤔', key: msg.key } });
+    let waitMessage;
     try {
-      // ⏳ reaction: thinking mode
-      await socket.sendMessage(sender, { react: { text: "🤔", key: msg.key } });
-
-      // 💬 waiting message
-      const waitMsg = await socket.sendMessage(sender, { 
-        text: "*BELTAH-MD INTELLIGENCE*"
-      });
-
-      // 🌍 API URL (tumhara heroku endpoint)
-      const API_URL = "https://ai-api-key-699ac94e6fae.herokuapp.com/api/ask";
-
-      // 📡 send user query
-      const res = await axios.post(API_URL, { prompt: q });
-
-      // 📩 agar reply mila
-      if (res.data && res.data.reply) {
-        await socket.sendMessage(sender, { 
-          text: res.data.reply 
-        }, { quoted: msg });
-      } else {
-        await socket.sendMessage(sender, { 
-          text: "*YOU DID NOT GET THE ANSWER TO YOUR QUESTION 😔*"
-        }, { quoted: msg });
-      }
-
-      // 🧹 waiting msg delete + success react
-      await socket.sendMessage(sender, { react: { text: "😇", key: msg.key } });
-      if (waitMsg?.key) await socket.sendMessage(sender, { delete: waitMsg.key });
-
-    } catch (err) {
-      console.error("❌ AI Command Error:", err);
-      await socket.sendMessage(sender, { react: { text: "😔", key: msg.key } });
-      await socket.sendMessage(sender, { 
-        text: "❌ *AI SERVER DID NOT CONNECT 😔*\n*TRY AGAIN AFTER SOME TIME 🥺*" 
+      waitMessage = await socket.sendMessage(sender, { text: '🤖 BELTAH-MD AI is thinking...' });
+      const result = await generateAI(question);
+      const answer = result.text.length > 12000 ? result.text.slice(0, 11950) + '\n\n[Response shortened]' : result.text;
+      await socket.sendMessage(sender, {
+        text: '*BELTAH-MD AI*\n' + answer + '\n\n_Engine: ' + result.provider + '_'
       }, { quoted: msg });
+      await socket.sendMessage(sender, { react: { text: '✅', key: msg.key } });
+    } catch (error) {
+      console.error('[BELTAH AI COMMAND]', error);
+      await socket.sendMessage(sender, {
+        text: '❌ *AI is temporarily unavailable.*\n' + String(error.message || 'Please try again shortly.').slice(0, 700)
+      }, { quoted: msg });
+      await socket.sendMessage(sender, { react: { text: '⚠️', key: msg.key } });
+    } finally {
+      if (waitMessage?.key) {
+        try { await socket.sendMessage(sender, { delete: waitMessage.key }); } catch (_) {}
+      }
     }
   }
 };
