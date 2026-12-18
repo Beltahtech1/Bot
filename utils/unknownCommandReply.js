@@ -18,7 +18,7 @@ async function sendUnknownCommandReply(sock, msg, sender) {
         isForwarded: true,
         externalAdReply: {
           title: "META AI • Command Not Found",
-          body: "mini silva md",
+          body: "mini BELTAH-MD md",
           mediaType: 2,
           thumbnailUrl: thumbUrl,
           jpegThumbnail: thumbBuffer,
