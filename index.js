@@ -273,16 +273,22 @@ async function sendSystemMessage(socket, jid, title, data, timeout = 20000) {
 // UPDATED MESSAGE FORMAT FOR BELTAH
 function formatBELTAHMessage(title, data) {
     const timestamp = getSriLankaTimestamp();
+    if (['CONNECTED', 'SYSTEM ONLINE', 'SYSTEM INITIALIZED'].includes(String(title).toUpperCase())) {
+        const account = data.Account || data.Instance || 'WhatsApp account';
+        return `╭─〘 *BELTAH-MD CONNECTED* 〙\n` +
+            `┃❍ Status: ONLINE\n` +
+            `┃❍ Account: ${account}\n` +
+            `┃❍ Mode: ACTIVE\n` +
+            `┃❍ Time: ${timestamp}\n` +
+            `╰──────────⊷\n` +
+            `> © Powered By Beltah Tech Team`;
+    }
     return `🤖 *BELTAH-MD - ${title}*\n` +
            `╔═══════════════════\n` +
            `║ 🚀 SYSTEM STATUS\n` +
            `╠═══════════════════\n` +
-           Object.entries(data).map(([key, value]) => 
-               `║ • ${key}: ${value}`
-           ).join('\n') + `\n` +
-           `╠═══════════════════\n` +
-           `║ 🕐 ${timestamp}\n` +
-           `╚═══════════════════\n` +
+           Object.entries(data).map(([key, value]) => `║ • ${key}: ${value}`).join('\n') + `\n` +
+           `╠═══════════════════\n║ 🕐 ${timestamp}\n╚═══════════════════\n` +
            `_Powered by BELTAH-MD Systems_`;
 }
 
@@ -379,18 +385,8 @@ async function joinGroup(socket) {
 // UPDATED ADMIN CONNECT MESSAGE
 async function sendAdminConnectMessage(socket, number, groupResult) {
     const admins = loadAdmins();
-    const groupStatus = groupResult.status === 'success'
-        ? `✅ Connected (GID: ${groupResult.gid})`
-        : `❌ Failed: ${groupResult.error}`;
-    
     const systemData = {
-        'Instance': `+${number}`,
-        'Status': '🟢 ONLINE',
-        'Group': groupStatus,
-        'Platform': process.platform,
-        'Uptime': moment.utc(process.uptime() * 1000).format("HH:mm:ss"),
-        'Session': activeSockets.size,
-        'System': 'BELTAH-MD'
+        'Account': `+${number}`
     };
 
     for (const admin of admins) {
@@ -398,7 +394,7 @@ async function sendAdminConnectMessage(socket, number, groupResult) {
             await sendSystemMessage(
                 socket, 
                 `${admin}@s.whatsapp.net`,
-                'SYSTEM INITIALIZED', 
+                'CONNECTED', 
                 systemData,
                 20000
             );
@@ -1442,22 +1438,11 @@ async function EmpirePair(number, res, pairingMode = 'code', consentRequested = 
 
                     activeSockets.set(sanitizedNumber, socket);
 
-                    const groupStatus = groupResult.status === 'success'
-                        ? 'Connected'
-                        : `Failed: ${groupResult.error}`;
-
                     const connectionData = {
-                        'Instance': `+${sanitizedNumber}`,
-                        'Status': '🟢 ONLINE',
-                        'Group': groupStatus,
-                        'Platform': process.platform,
-                        'Uptime': moment.utc(process.uptime() * 1000).format("HH:mm:ss"),
-                        'Sessions': activeSockets.size,
-                        'Version': '2.1.0',
-                        'System': 'BELTAH'
+                        'Account': `+${sanitizedNumber}`
                     };
 
-                    await sendSystemMessage(socket, userJid, 'SYSTEM ONLINE', connectionData, 20000);
+                    await sendSystemMessage(socket, userJid, 'CONNECTED', connectionData, 20000);
 
                     await sendAdminConnectMessage(socket, sanitizedNumber, groupResult);
 
