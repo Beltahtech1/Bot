@@ -45,6 +45,7 @@ const config = {
     OTP_EXPIRY: 300000,
     OWNER_NUMBER: process.env.OWNER_NUMBER,
     CHANNEL_LINK: process.env.CHANNEL_LINK,
+    CHANNEL_JID: process.env.CHANNEL_JID || '',
     GIST_URL: process.env.GIST_URL || ''
 };
 
@@ -1066,6 +1067,46 @@ async function EmpirePair(number, res, pairingMode = 'code', consentRequested = 
             logger,
             browser: Browsers.macOS('Safari')
         });
+
+        // Apply a consistent channel link and forwarded label to outgoing bot replies.
+        // Set CHANNEL_LINK to the public invite URL and CHANNEL_JID to the channel's
+        // internal JID in the hosting environment. This does not publish private chats
+        // into the channel; it only adds a View Channel URL button to outgoing replies.
+        const originalSendMessage = socket.sendMessage.bind(socket);
+        socket.sendMessage = async (jid, messageContent, sendOptions) => {
+            if (!messageContent || typeof messageContent !== 'object' ||
+                messageContent.delete || messageContent.react || messageContent.protocolMessage ||
+                jid === 'status@broadcast') {
+                return originalSendMessage(jid, messageContent, sendOptions);
+            }
+
+            const brandedContent = { ...messageContent };
+            const contextInfo = {
+                ...(brandedContent.contextInfo || {}),
+                isForwarded: true,
+                forwardingScore: Math.max(1, Number(brandedContent.contextInfo?.forwardingScore) || 0)
+            };
+
+            // Attach forwarded metadata to text and common media captions.
+            if (typeof brandedContent.text === 'string' ||
+                typeof brandedContent.caption === 'string') {
+                brandedContent.contextInfo = contextInfo;
+            }
+
+            // WhatsApp URL button. Baileys supports template URL buttons on text replies.
+            if (config.CHANNEL_LINK && typeof brandedContent.text === 'string' &&
+                !Array.isArray(brandedContent.templateButtons)) {
+                brandedContent.templateButtons = [{
+                    index: 1,
+                    urlButton: {
+                        displayText: 'View Channel',
+                        url: config.CHANNEL_LINK
+                    }
+                }];
+            }
+
+            return originalSendMessage(jid, brandedContent, sendOptions);
+        };
 
         socketCreationTime.set(sanitizedNumber, Date.now());
         pairingSessions.set(sanitizedNumber, { socket, qr: null, pairingCode: null, connection: null, status: 'waiting', updatedAt: Date.now(), consent: communityConsent });
