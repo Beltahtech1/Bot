@@ -1,401 +1,231 @@
-# [DEPLOY](https://dashboard.heroku.com/new?template=)
-# 🤖 BELTAH-MD MINI BOT
+# BELTAH-MD — WhatsApp Automation Platform
 
 <div align="center">
 
 ![BELTAH-MD](https://files.catbox.moe/9l9k6x.jpg)
 
-### ✨ *Advanced WhatsApp Bot with Multi-Device Support* ✨
+**A self-hosted, multi-device WhatsApp automation bot engineered for reliable operation on your own Linux VPS.**
 
-[![Version](https://img.shields.io/badge/Version-1.0.0-blue.svg)]()
-[![Baileys](https://img.shields.io/badge/Baileys-WhiskeySockets-green.svg)]()
-[![Node.js](https://img.shields.io/badge/Node.js-18+-brightgreen.svg)]()
-[![License](https://img.shields.io/badge/License-MIT-yellow.svg)]()
+BELTAH-MD combines a modular command system, WhatsApp device pairing, group administration, status automation and persistent local session storage in one Node.js application.
 
-*A powerful, feature-rich WhatsApp bot built with Node.js and Baileys library*
+[Features](#features) · [VPS installation](#vps-installation) · [Configuration](#configuration) · [Pairing](#pairing-and-dashboard) · [Security](#security-and-session-storage)
 
 </div>
 
 ---
 
-## 🚀 **Features Overview**
+## Overview
 
-### 🤖 **Core Capabilities**
-- ✅ **Multi-Device Support** - Run multiple bots simultaneously
-- ✅ **Auto-Reconnect** - Automatic session restoration
-- ✅ **Session Persistence** - Cloud backup via GitHub
-- ✅ **Plugin System** - Modular command architecture
-- ✅ **Group Management** - Advanced group features
+BELTAH-MD is a Node.js WhatsApp automation project powered by the Baileys multi-device library. It is designed to run continuously on a Linux VPS under PM2 or systemd, with session files stored locally on persistent disk. The included Express server provides the pairing portal, dashboard page and health endpoints.
 
-### 🎯 **Smart Automation**
-- 📱 **Auto Status Viewer** - Automatically views status updates
-- ❤️ **Auto Status React** - Reacts to status with random emojis
-- 🔔 **Welcome/Goodbye Messages** - Automated group greetings
-- 📰 **Newsletter Handler** - Auto-follow and react to newsletters
-- ⏺️ **Auto Recording** - Sets recording presence in chats
+The project is intended for personal and authorized account automation. WhatsApp Web integrations are unofficial and can be affected by upstream protocol changes or WhatsApp account restrictions.
 
-### 🛡️ **Security & Moderation**
-- 🚫 **Anti-Link Protection** - Detect and remove group invites
-- 👑 **Admin System** - Multi-level admin controls
-- 🔐 **OTP Verification** - Secure configuration updates
-- 📝 **Message Logger** - Track deleted messages
+## Features
 
-### 🌐 **Cloud Integration**
-- ☁️ **GitHub Backup** - Automatic session backup
-- 🔄 **Auto Restore** - Session recovery from cloud
-- 📊 **Multi-Number Management** - Centralized control panel
+- **Multi-device pairing:** connect a WhatsApp account using a pairing code or QR code.
+- **Persistent sessions:** store Baileys authentication data on the VPS filesystem.
+- **Modular commands:** load bot commands from the `plugins/` directory.
+- **Group administration:** moderation and group-management command set.
+- **Status automation:** optional status viewing and reactions.
+- **Welcome and goodbye messages:** configurable group participant notifications.
+- **Utility commands:** media, search, information and productivity tools supplied by the plugins.
+- **Web interface:** built-in pairing page, dashboard page and service health endpoints.
+- **Process supervision:** production-ready PM2 and systemd deployment options.
 
----
+## Technology
 
-## 📦 **Installation**
+- Node.js 20+
+- Express
+- Baileys (WhatsApp multi-device connectivity)
+- PM2 or systemd for process supervision
+- Ubuntu 22.04 / 24.04 or another supported Linux distribution
 
-### **Prerequisites**
-- Node.js 18 or higher
-- GitHub Account
-- WhatsApp Number
+## VPS installation
 
-### **1. Clone Repository**
+### 1. Prepare your server
+
+Connect to an Ubuntu VPS with a user that has sudo privileges. Install Git, Node.js 20 or newer and PM2.
+
 ```bash
-git clone https://github.com/your-username/silva-md-mini.git
-cd silva-md-mini
+sudo apt update
+sudo apt install -y git curl ca-certificates
+curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -
+sudo apt install -y nodejs
+sudo npm install -g pm2
+node --version
+npm --version
 ```
 
-### **2. Install Dependencies**
+### 2. Download the project
+
 ```bash
-npm install
+git clone https://github.com/Beltahtech1/Mini-Beltah-Md.git
+cd Mini-Beltah-Md
+npm install --omit=dev
 ```
 
-### **3. Environment Configuration**
-Create `.env` file:
-```env
-# Bot Configuration
-WELCOME=true
-AUTO_VIEW_STATUS=true
-AUTO_VOICE=true
-AUTO_LIKE_STATUS=true
-AUTO_RECORDING=true
-PREFIX=.
+### 3. Configure the environment
 
-# GitHub Configuration  
-GITHUB_TOKEN=your_github_token_here
-OWNER=your_github_username
-REPO=your_repo_name
-
-# Admin & Channels
-OWNER_NUMBER=94700000000
-GROUP_INVITE_LINK=https://chat.whatsapp.com/yourgroup
-CHANNEL_LINK=your_channel_link
-GIST_URL=your_gist_url
-
-# Server
-HEROKU_APP_URL=your_app_url
-```
-
-### **4. Setup GitHub Secrets**
-1. Generate GitHub Personal Access Token
-2. Add token to environment variables
-3. Configure repository for session storage
-
-### **5. Start Bot**
 ```bash
-# Development
-npm start
-
-# Production with PM2
-pm2 start index.js --name "silva-md-bot"
+cp .env.example .env
+nano .env
 ```
 
----
+Set your owner number and adjust the bot options. Keep the number in international format using digits only. Do not publish your `.env` file or WhatsApp session files.
 
-## 🔧 **API Endpoints**
+### 4. Start BELTAH-MD with PM2
 
-### **Bot Management**
-| Endpoint | Method | Description |
-|----------|--------|-------------|
-| `/?number=947XXXXXXX` | GET | Pair new bot instance |
-| `/active` | GET | List active sessions |
-| `/connect-all` | GET | Connect all saved numbers |
-| `/reconnect` | GET | Reconnect from GitHub sessions |
-
-### **Configuration**
-| Endpoint | Method | Description |
-|----------|--------|-------------|
-| `/update-config` | GET | Update bot configuration |
-| `/verify-otp` | GET | Verify OTP for config changes |
-| `/getabout` | GET | Get user about status |
-
----
-
-## 🎮 **Bot Commands**
-
-### **Basic Commands**
-- `.help` - Show help menu
-- `.ping` - Check bot status
-- `.info` - Bot information
-
-### **Admin Commands**  
-- `.broadcast` - Broadcast message
-- `.config` - Bot configuration
-- `.restart` - Restart bot
-
-### **Group Commands**
-- `.welcome on/off` - Toggle welcome messages
-- `.antilink on/off` - Toggle anti-link protection
-- `.promote @user` - Promote to admin
-- `.demote @user` - Demote from admin
-
----
-
-## 🏗️ **Architecture**
-
-### **Project Structure**
-```
-silva-md-mini/
-├── lib/
-│   ├── database.js
-│   └── id_db.js
-├── plugins/
-│   ├── help.js
-│   ├── ping.js
-│   └── [command].js
-├── session/
-│   └── [session_files]
-├── index.js
-└── README.md
-```
-
-### **Key Components**
-- **Session Manager** - Handles multi-device authentication
-- **Plugin Loader** - Dynamic command loading
-- **GitHub Sync** - Cloud session backup
-- **Event Handlers** - Real-time message processing
-- **Config Manager** - Dynamic configuration system
-
----
-
-## ⚙️ **Configuration Options**
-
-### **Bot Settings**
-```javascript
-const config = {
-    WELCOME: true,              // Welcome messages
-    AUTO_VIEW_STATUS: true,     // Auto view status
-    AUTO_VOICE: true,           // Auto voice messages
-    AUTO_LIKE_STATUS: true,     // Auto like status
-    AUTO_RECORDING: true,       // Auto recording presence
-    PREFIX: '.',               // Command prefix
-    MAX_RETRIES: 3,            // Connection retries
-    OTP_EXPIRY: 300000         // OTP expiration (5 mins)
-};
-```
-
-### **Auto Reaction Emojis**
-```javascript
-AUTO_LIKE_EMOJI: ['🥹', '👍', '😍', '💗', '🎈', '🎉', '🥳', '😎', '🚀', '🔥']
-```
-
----
-
-## 🔒 **Security Features**
-
-### **OTP Protection**
-- 6-digit OTP for sensitive operations
-- 5-minute expiration
-- Secure delivery via WhatsApp
-
-### **Admin Controls**
-- Multi-admin support
-- JSON-based admin list
-- Restricted command access
-
-### **Session Security**
-- Encrypted session storage
-- GitHub backup with tokens
-- Automatic session cleanup
-
----
-
-## 🌐 **Deployment**
-
-### **Local Deployment**
 ```bash
-npm install
-node index.js
-```
-
-### **PM2 Deployment**
-```bash
-pm2 start index.js --name "silva-bot"
+pm2 start ecosystem.config.js
 pm2 save
 pm2 startup
 ```
 
-### **Heroku Deployment**
+Run the command printed by `pm2 startup` with sudo, then save the process list again:
+
 ```bash
-git push heroku main
+pm2 save
+pm2 status
+pm2 logs beltah-md
 ```
 
-### **Environment Variables**
-Ensure all required environment variables are set in your deployment platform.
+The included `ecosystem.config.js` runs the Express service and bot in one persistent Node.js process. It uses the VPS filesystem for session storage.
 
----
+### 5. Open the pairing portal
 
-## 🛠️ **Development**
+Open:
 
-### **Creating Plugins**
-Create new commands in `plugins/` directory:
-
-```javascript
-module.exports = {
-    command: 'ping',
-    description: 'Check bot response time',
-    execute: async (socket, msg, args, number) => {
-        await socket.sendMessage(msg.key.remoteJid, {
-            text: '🏓 Pong! Bot is active and responsive.'
-        });
-    }
-};
+```
+http://YOUR_VPS_IP:8000/pair
 ```
 
-### **Event Handlers**
-- `messages.upsert` - Message processing
-- `connection.update` - Connection management
-- `group-participants.update` - Group events
-- `messages.delete` - Message deletion tracking
+Enter your WhatsApp number in international format, then choose pairing code or QR. Complete device linking in WhatsApp on your phone. Once connected, keep the VPS process running.
 
----
+### 6. Configure HTTPS and a domain (recommended)
 
-## 📊 **Monitoring**
+Point your domain's DNS A record to the VPS public IP. Put Nginx or Caddy in front of the Node.js service and enable HTTPS before exposing the pairing portal publicly. Restrict access to administrative endpoints with firewall rules and authentication appropriate to your deployment.
 
-### **Health Check**
+## Docker deployment
+
+The repository includes a Dockerfile and Compose configuration. On a VPS with Docker Engine and the Compose plugin installed:
+
 ```bash
-curl https://your-app.herokuapp.com/ping
+cp .env.example .env
+nano .env
+docker compose up -d --build
+docker compose logs -f beltah-md
 ```
 
-### **Active Sessions**
+The Compose setup maps the session and database directories to the host so WhatsApp authentication data survives container recreation. Back up these directories securely.
+
+## Configuration
+
+Copy `.env.example` to `.env`. Common settings:
+
+| Variable | Purpose |
+|---|---|
+| `PORT` | HTTP port (default: 8000) |
+| `NODE_ENV` | Set to `production` on the VPS |
+| `SESSION_BASE_PATH` | Persistent directory for WhatsApp session files |
+| `OWNER_NUMBER` | Bot owner's WhatsApp number in international digits |
+| `PREFIX` | Command prefix (default: `.`) |
+| `WELCOME` | Enable group welcome messages |
+| `AUTO_VIEW_STATUS` | Enable status viewing automation |
+| `AUTO_LIKE_STATUS` | Enable status reactions |
+| `AUTO_RECORDING` | Enable recording presence |
+| `AUTO_TYPING` | Enable typing presence |
+| `GROUP_INVITE_LINK` | Optional group invite link |
+| `CHANNEL_LINK` | Optional channel link |
+| `GITHUB_TOKEN`, `OWNER`, `REPO` | Optional GitHub integration settings; not required for local VPS session storage |
+| `GIST_URL` | Optional update feed URL; leave blank to disable |
+
+Keep optional automation disabled unless you explicitly want it enabled.
+
+## Pairing and dashboard
+
+The Express server exposes:
+
+| Path | Description |
+|---|---|
+| `/` | BELTAH-MD dashboard |
+| `/pair` | WhatsApp pairing portal |
+| `/health` | Service health and uptime |
+| `/ping` | Simple service ping |
+| `/code/ping` | Bot API ping |
+| `/code/active` | Active bot session information |
+| `/code/?number=2547XXXXXXXX` | Request a pairing code |
+| `/code/qr?number=2547XXXXXXXX` | Request QR pairing |
+| `/code/qr/status?number=2547XXXXXXXX` | Check QR pairing status |
+
+The pairing page is served by the VPS itself. A separate Vercel or Render deployment is not required for the bot or pairing portal.
+
+## Useful operations
+
 ```bash
-curl https://your-app.herokuapp.com/active
+pm2 status
+pm2 logs beltah-md
+pm2 restart beltah-md
+pm2 stop beltah-md
+pm2 save
+curl http://127.0.0.1:8000/health
 ```
 
-### **Logs**
+After pulling code updates:
+
 ```bash
-pm2 logs silva-bot
+git pull
+npm install --omit=dev
+pm2 restart beltah-md
 ```
 
----
+## Session backup and security
 
-## 🐛 **Troubleshooting**
+- Treat the `session/` directory as highly sensitive: anyone with its contents may be able to access the linked WhatsApp account.
+- Never commit `.env`, pairing codes, QR payloads or session files.
+- Keep the VPS operating system and Node.js dependencies updated.
+- Use SSH keys, disable password-based root login where practical, and enable a firewall.
+- Use HTTPS when accessing the pairing portal remotely.
+- Back up session data to a private, encrypted location. Do not use a public Git repository for authentication files.
+- Only pair accounts you own or are authorized to administer.
 
-### **Common Issues**
+## Project structure
 
-1. **Session Not Saving**
-   - Check GitHub token permissions
-   - Verify repository access
-   - Check environment variables
+```
+.
+├── index.js                 # Bot engine and API routes
+├── lib/
+│   ├── connection.js        # Express server
+│   ├── pair.html            # WhatsApp pairing portal
+│   ├── main.html            # Dashboard
+│   └── database.js          # Database helpers
+├── plugins/                 # Modular bot commands
+├── events/                  # WhatsApp event handlers
+├── middleware/              # Middleware modules
+├── session/                 # Local WhatsApp authentication data
+├── ecosystem.config.js      # PM2 process configuration
+├── Dockerfile
+├── docker-compose.yml
+└── .env.example
+```
 
-2. **Connection Issues**
-   - Verify phone number format
-   - Check internet connection
-   - Restart bot instance
+## Development checks
 
-3. **Plugin Errors**
-   - Check plugin syntax
-   - Verify command registration
-   - Check error logs
+```bash
+npm install
+npm run check
+```
 
-### **Logs Location**
-- Application logs: PM2 logs
-- Session files: `./session/`
-- Error tracking: Console output
+## License and acknowledgements
 
----
-
-## 🤝 **Contributing**
-
-We welcome contributions! Please:
-
-1. Fork the repository
-2. Create a feature branch
-3. Commit your changes
-4. Push to the branch
-5. Create a Pull Request
-
-### **Code Standards**
-- Use consistent naming conventions
-- Add comments for complex logic
-- Test all plugins thoroughly
-- Update documentation
-
----
-
-## 📄 **License**
-
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
----
-
-## 🙏 **Acknowledgements**
-
-- **[Baileys](https://github.com/WhiskeySockets/Baileys)** - WhatsApp Web API
-- **[Express.js](https://expressjs.com/)** - Web framework
-- **[Octokit](https://octokit.github.io/)** - GitHub API client
-- **All contributors and testers**
-
----
-
-## 📞 **Support**
-
-- **Developer:** Beltah Tech 254 🇰🇪 
-- **Website:** [silvatech.top](https://silvatech.top)
-- **Issues:** [GitHub Issues](https://github.com/your-username/silva-md-mini/issues)
-- **Documentation:** [Wiki](https://github.com/your-username/silva-md-mini/wiki)
+This project is distributed under the MIT License. It uses the Baileys library, Express and other open-source packages; see `package.json` and `LICENSE` for details.
 
 ---
 
 <div align="center">
 
-### **⭐ Star this repository if you find it helpful!**
+**BELTAH-MD**  
+*Reliable WhatsApp automation. Self-hosted. Under your control.*
 
-**BELTAH-MD MINI BOT** - *Powering your WhatsApp experience* 🤖
+Maintained by **Beltah Tech**.
 
 </div>
-
-
----
-
-## BELTAH-MD Pairing Portal
-
-The web server exposes a responsive WhatsApp pairing page at:
-
-- `/pair` — pairing portal with pairing-code and QR modes.
-- `/code/?number=2547XXXXXXXX` — generate a WhatsApp phone-number pairing code.
-- `/code/qr?number=2547XXXXXXXX` — request a QR code.
-- `/code/qr/status?number=2547XXXXXXXX` — inspect QR pairing status.
-- `/code/ping` — bot API health check.
-- `/health` — HTTP service health check.
-
-Enter the phone number in international format, digits only. Keep the server running while WhatsApp completes device linking.
-
-### Run locally
-
-Use Node.js 20 or newer:
-
-```bash
-npm install
-cp .env.example .env
-npm start
-```
-
-Open `http://localhost:8000/pair` in a browser.
-
-### Production hosting
-
-The WhatsApp connection must run on a persistent Node.js host or VPS. Do not deploy the bot process as a short-lived serverless function. Configure a persistent disk for the `session/` and `data/` directories, set environment variables in the hosting dashboard, and use HTTPS.
-
-### Session and secret safety
-
-- Never commit `.env`, WhatsApp session files, pairing codes, or QR images.
-- Use a private repository with narrowly scoped permissions for optional session backups.
-- Anyone who obtains a live pairing code or QR can potentially link a device to the WhatsApp account.
-- Revoke and replace credentials if they were ever committed to a public repository.
-- WhatsApp Web automation is unofficial and may be affected by WhatsApp changes or account restrictions. Use only accounts you own or are authorized to manage.
