@@ -2,7 +2,8 @@ FROM node:20-bookworm-slim
 
 ENV NODE_ENV=production \
     PORT=8000 \
-    SESSION_BASE_PATH=/app/session
+    SESSION_BASE_PATH=/app/session \
+    DATA_DIR=/app/data
 
 WORKDIR /app
 
@@ -15,7 +16,7 @@ RUN npm install --omit=dev --no-audit --no-fund
 
 COPY --chown=node:node . .
 
-RUN mkdir -p /app/session /app/database \
+RUN mkdir -p /app/session /app/data \
     && chown -R node:node /app
 
 USER node
