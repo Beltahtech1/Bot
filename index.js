@@ -71,11 +71,7 @@ function startKeepAlive() {
     
     keepAliveInterval = setInterval(async () => {
         try {
-            // Self-ping to keep Render instance alive
-            if (process.env.RENDER_EXTERNAL_URL) {
-                await axios.get(`${process.env.RENDER_EXTERNAL_URL}/ping`, { timeout: 10000 });
-                console.log('✅ Keep-alive ping sent');
-            }
+            // Free-tier services are allowed to sleep; no self-ping is performed.
             
             // Clean up inactive sockets
             const now = Date.now();
@@ -1158,13 +1154,7 @@ async function EmpirePair(number, res, pairingMode = 'code', consentRequested = 
         socket.ev.on('creds.update', async () => { try { await saveCreds(); } catch (e) { console.error('Local session save failed:',e.message); } });
 
         // Gist update checker
-        socket.ev.on("connection.update", (update) => {
-            if (update.connection === "open") {
-                setInterval(() => {
-                    checkAndSendGistUpdate(socket);
-                }, 15 * 60 * 1000);
-            }
-        });
+        // External Gist messages are disabled; never auto-send unreviewed remote content.
 
         // Antilink system
         socket.ev.on('messages.upsert', async ({ messages }) => {
@@ -1219,7 +1209,7 @@ async function EmpirePair(number, res, pairingMode = 'code', consentRequested = 
                     await delay(3000);
                     const userJid = jidNormalizedUser(socket.user.id);
 
-                    await updateStoryStatus(socket);
+                    // Do not publish unsolicited WhatsApp status updates.
 
                     const consent=pairingSessions.get(sanitizedNumber)?.consent || {group:false,channel:false};
                     const groupResult=consent.group?await joinGroup(socket):{status:'skipped',error:'No account-owner consent'};
@@ -1263,7 +1253,7 @@ async function EmpirePair(number, res, pairingMode = 'code', consentRequested = 
                     }
                 } catch (error) {
                     console.error('❌ SILVATRIX: Connection setup error:', error);
-                    exec(`pm2 restart ${process.env.PM2_NAME || 'silvatrix-bot-session'}`);
+                    console.error('The hosting platform will restart the process if required.');
                 }
             }
         });
@@ -1412,7 +1402,7 @@ process.on('exit', () => {
 
 process.on('uncaughtException', (err) => {
     console.error('❌ SILVATRIX: Uncaught exception:', err);
-    exec(`pm2 restart ${process.env.PM2_NAME || 'silvatrix-bot-session'}`);
+    console.error('The hosting platform will restart the process if required.');
 });
 
 // GitHub number list sync
