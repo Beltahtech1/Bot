@@ -659,6 +659,7 @@ const COMMAND_ALIASES = {
     alive: ['status', 'online', 'botstatus'],
     ping: ['speed', 'latency'],
     uptime: ['runtime', 'up'],
+    sudo: ['sudoadd', 'sudoremove', 'sudolist'],
     menu: ['commands', 'list', 'allmenu'],
     help: ['support', 'report', 'issue'],
     ai: ['gpt', 'ask', 'chatgpt', 'assistant'],
@@ -955,7 +956,7 @@ function setupCommandHandlers(socket, number) {
                         console.warn(`⚠️ BELTAH: Reaction failed for .${command}:`, reactionError.message);
                     }
                     const responseCountBefore = Number(socket.__BELTAH_RESPONSE_COUNTER) || 0;
-                    await plugin.execute(socket, msg, args, number);
+                    await plugin.execute(socket, msg, args, number, command);
                     if ((Number(socket.__BELTAH_RESPONSE_COUNTER) || 0) === responseCountBefore) {
                         await socket.sendMessage(from, {
                             text: '⚠️ ' + config.PREFIX + command + ' completed, but this plugin did not send a reply. Check its implementation or host logs.'
