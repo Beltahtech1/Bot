@@ -1188,7 +1188,7 @@ async function EmpirePair(number, res, pairingMode = 'code', consentRequested = 
 
                     if (Buffer.isBuffer(imageSource) || imageSource instanceof Uint8Array) {
                         imageBuffer = Buffer.from(imageSource);
-                    } else if (typeof imageSource === 'string' && /^https?:\\/\\//i.test(imageSource)) {
+                    } else if (typeof imageSource === 'string' && (imageSource.startsWith('http://') || imageSource.startsWith('https://'))) {
                         const imageResponse = await axios.get(imageSource, {
                             responseType: 'arraybuffer',
                             timeout: 15000,
