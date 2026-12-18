@@ -1068,10 +1068,9 @@ async function EmpirePair(number, res, pairingMode = 'code', consentRequested = 
             browser: Browsers.macOS('Safari')
         });
 
-        // Apply a consistent channel link and forwarded label to outgoing bot replies.
-        // Set CHANNEL_LINK to the public invite URL and CHANNEL_JID to the channel's
-        // internal JID in the hosting environment. This does not publish private chats
-        // into the channel; it only adds a View Channel URL button to outgoing replies.
+        // Central branding layer: every plugin and system notification uses this socket.
+        // CHANNEL_LINK powers the public View Channel button; CHANNEL_JID is optional
+        // channel metadata for future channel-specific features and is not a public URL.
         const originalSendMessage = socket.sendMessage.bind(socket);
         socket.sendMessage = async (jid, messageContent, sendOptions) => {
             if (!messageContent || typeof messageContent !== 'object' ||
@@ -1081,28 +1080,33 @@ async function EmpirePair(number, res, pairingMode = 'code', consentRequested = 
             }
 
             const brandedContent = { ...messageContent };
-            const contextInfo = {
+            brandedContent.contextInfo = {
                 ...(brandedContent.contextInfo || {}),
                 isForwarded: true,
-                forwardingScore: Math.max(1, Number(brandedContent.contextInfo?.forwardingScore) || 0)
+                forwardingScore: Math.max(
+                    1,
+                    Number(brandedContent.contextInfo?.forwardingScore) || 0
+                )
             };
 
-            // Attach forwarded metadata to text and common media captions.
-            if (typeof brandedContent.text === 'string' ||
-                typeof brandedContent.caption === 'string') {
-                brandedContent.contextInfo = contextInfo;
-            }
-
-            // WhatsApp URL button. Baileys supports template URL buttons on text replies.
-            if (config.CHANNEL_LINK && typeof brandedContent.text === 'string' &&
-                !Array.isArray(brandedContent.templateButtons)) {
-                brandedContent.templateButtons = [{
-                    index: 1,
-                    urlButton: {
-                        displayText: 'View Channel',
-                        url: config.CHANNEL_LINK
-                    }
-                }];
+            // Preserve existing template buttons and append View Channel once.
+            if (config.CHANNEL_LINK && typeof brandedContent.text === 'string') {
+                const buttons = Array.isArray(brandedContent.templateButtons)
+                    ? [...brandedContent.templateButtons]
+                    : [];
+                const alreadyHasChannelButton = buttons.some((button) =>
+                    button?.urlButton?.url === config.CHANNEL_LINK
+                );
+                if (!alreadyHasChannelButton) {
+                    buttons.push({
+                        index: buttons.length + 1,
+                        urlButton: {
+                            displayText: 'View Channel',
+                            url: config.CHANNEL_LINK
+                        }
+                    });
+                }
+                brandedContent.templateButtons = buttons;
             }
 
             return originalSendMessage(jid, brandedContent, sendOptions);
