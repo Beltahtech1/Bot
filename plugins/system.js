@@ -1,50 +1,43 @@
-const { formatMessage } = require('../lib/formatter');
 const os = require('os');
-const moment = require('moment');
 
-
-module.exports = {
-        command: 'system',
-        description: 'Show the system',
-        execute: async (socket, msg, args, number) => {
-            const uptime = process.uptime();
-            const formattedUptime = moment.utc(uptime * 1000).format("HH:mm:ss");
-
-            const memoryUsage = process.memoryUsage();
-            const usedMemory = (memoryUsage.rss / 1024 / 1024).toFixed(2);
-            const totalMem = (os.totalmem() / 1024 / 1024).toFixed(2);
-            const freeMem = (os.freemem() / 1024 / 1024).toFixed(2);
-            const cpuInfo = os.cpus()[0].model;
-
-            const caption = `*BELTAH-MD MINI BOT SYSTEM*
-*╭───────────────⭓*
-*│ PLATFORM :❯ ${os.platform()}*
-*│ UPTIME :❯ ${formattedUptime}*
-*│ RAM :❯ ${usedMemory}*
-*│ MEMORY :❯ ${freeMem}*
-*╰───────────────⭓*
- *BELTAH-MD MINI BOT*`
-            
-
-            const sender = msg.key.remoteJid;
-
-            await socket.sendMessage(sender, {
-                image: { url: 'https://files.catbox.moe/5uli5p.jpeg' }, // Confirm accessibility
-                caption,
-                contextInfo: {
-                    mentionedJid: ['254743706010@s.whatsapp.net'],
-                    forwardingScore: 999,
-                    isForwarded: true,
-                    forwardedNewsletterMessageInfo: {
-                        newsletterJid: '120363200367779016@newsletter',
-                        newsletterName: 'BELTAH-MD MINI BOT',
-                        serverMessageId: 143
-                    }
-                }
-            })
-        }
+function duration(seconds) {
+  const d = Math.floor(seconds / 86400);
+  const h = Math.floor((seconds % 86400) / 3600);
+  const m = Math.floor((seconds % 3600) / 60);
+  const s = Math.floor(seconds % 60);
+  return [d ? d + 'd' : '', h ? h + 'h' : '', m ? m + 'm' : '', s + 's'].filter(Boolean).join(' ');
 }
 
-
-
-
+module.exports = {
+  command: 'system',
+  aliases: ['sysinfo', 'serverinfo'],
+  description: 'Show live bot and server health information.',
+  category: 'info',
+  react: '🖥️',
+  async execute(sock, msg) {
+    const chat = msg.key.remoteJid;
+    const memory = process.memoryUsage();
+    const total = os.totalmem();
+    const used = total - os.freemem();
+    const runtime = global.BELTAH_RUNTIME || {};
+    const connected = typeof runtime.getActiveSessions === 'function' ? runtime.getActiveSessions() : 'Unknown';
+    const cpu = os.cpus();
+    const lines = [
+      '╭─〘 *BELTAH-MD SYSTEM HEALTH* 〙',
+      '┃❍ Status: ONLINE',
+      '┃❍ Node.js: ' + process.version,
+      '┃❍ Platform: ' + os.platform() + ' / ' + os.arch(),
+      '┃❍ Hostname: ' + os.hostname(),
+      '┃❍ CPU cores: ' + cpu.length,
+      '┃❍ System RAM: ' + (used / 1024 / 1024 / 1024).toFixed(2) + ' GB / ' + (total / 1024 / 1024 / 1024).toFixed(2) + ' GB',
+      '┃❍ Process RSS: ' + (memory.rss / 1024 / 1024).toFixed(1) + ' MB',
+      '┃❍ Heap used: ' + (memory.heapUsed / 1024 / 1024).toFixed(1) + ' MB',
+      '┃❍ Process uptime: ' + duration(process.uptime()),
+      '┃❍ Active WhatsApp sessions: ' + connected,
+      '┃❍ Prefix: ' + ((global.BELTAH_CONFIG && global.BELTAH_CONFIG.PREFIX) || '.'),
+      '╰──────────⊷',
+      '> Powered By Beltah Tech Team'
+    ];
+    await sock.sendMessage(chat, { text: lines.join('\n') }, { quoted: msg });
+  }
+};
