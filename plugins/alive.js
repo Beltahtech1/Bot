@@ -1,3 +1,14 @@
+const STATUS_IMAGE = 'https://files.catbox.moe/5uli5p.jpeg';
+
+function formatUptime(value) {
+  const seconds = Math.floor(value);
+  const days = Math.floor(seconds / 86400);
+  const hours = Math.floor((seconds % 86400) / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  const remaining = seconds % 60;
+  return [days && days + 'd', hours && hours + 'h', minutes && minutes + 'm', remaining + 's'].filter(Boolean).join(' ');
+}
+
 module.exports = {
   command: 'alive',
   aliases: ['online', 'botstatus'],
@@ -8,21 +19,25 @@ module.exports = {
     const chat = msg.key.remoteJid;
     const config = global.BELTAH_CONFIG || {};
     const runtime = global.BELTAH_RUNTIME || {};
-    const seconds = Math.floor(process.uptime());
-    const days = Math.floor(seconds / 86400);
-    const hours = Math.floor((seconds % 86400) / 3600);
-    const minutes = Math.floor((seconds % 3600) / 60);
     const name = sock.user?.name || sock.user?.verifiedName || 'BELTAH-MD';
-    const lines = [
-      '╭─〘 *BELTAH-MD IS ONLINE* 〙',
-      '┃❍ Account: ' + name,
-      '┃❍ Status: CONNECTED',
-      '┃❍ Prefix: ' + (config.PREFIX || '.'),
-      '┃❍ Uptime: ' + [days ? days + 'd' : '', hours ? hours + 'h' : '', minutes ? minutes + 'm' : '', (seconds % 60) + 's'].filter(Boolean).join(' '),
-      '┃❍ Active sessions: ' + (typeof runtime.getActiveSessions === 'function' ? runtime.getActiveSessions() : 'Unknown'),
-      '╰──────────⊷',
-      '> Powered By Beltah Tech Team'
-    ];
-    await sock.sendMessage(chat, { text: lines.join('\n') }, { quoted: msg });
+    const caption = [
+      '╭━━━〔 ⚡ BELTAH-MD IS ONLINE ⚡ 〕━━━┈⊷',
+      '┃ ACCOUNT: ' + name,
+      '┃ STATUS: CONNECTED',
+      '┃ PREFIX: ' + (config.PREFIX || '.'),
+      '┃ UPTIME: ' + formatUptime(process.uptime()),
+      '┃ ACTIVE SESSIONS: ' + (typeof runtime.getActiveSessions === 'function' ? runtime.getActiveSessions() : 'Unknown'),
+      '╰━━━━━━━━━━━━━━━━━━━━━━┈⊷',
+      '',
+      'Your assistant is active and ready.',
+      '> Powered by BELTAH TECH'
+    ].join('\\n');
+
+    try {
+      await sock.sendMessage(chat, { image: { url: STATUS_IMAGE }, caption }, { quoted: msg });
+    } catch (error) {
+      console.error('BELTAH alive image failed:', error.message);
+      await sock.sendMessage(chat, { text: caption }, { quoted: msg });
+    }
   }
 };
