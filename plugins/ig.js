@@ -21,13 +21,13 @@ module.exports = {
           {
             image: { url: "https://files.catbox.moe/5uli5p.jpeg" },
             caption:
-              "📸 *Silva MINI Instagram Downloader*\n\nDrop your link like this:\n`.ig https://www.instagram.com/reel/...`\n\nLet's fetch your vibe 🎬✨",
+              "📸 *BELTAH-MD MINI Instagram Downloader*\n\nDrop your link like this:\n`.ig https://www.instagram.com/reel/...`\n\nLet's fetch your vibe 🎬✨",
             contextInfo: {
               forwardingScore: 999,
               isForwarded: true,
               forwardedNewsletterMessageInfo: {
                 newsletterJid: "120363200367779016@newsletter",
-                newsletterName: "SILVA MINI",
+                newsletterName: "BELTAH-MD MINI",
                 serverMessageId: 143,
               },
             },
@@ -44,7 +44,7 @@ module.exports = {
           text: "*⏳ Fetching Instagram vibes...*\nHang tight while we grab your reel 💫",
           contextInfo: {
             externalAdReply: {
-              title: "Silva MINI Downloader",
+              title: "BELTAH-MD MINI Downloader",
               body: "Fetching Instagram content...",
               thumbnailUrl: "https://files.catbox.moe/5uli5p.jpeg",
               mediaType: 1,
@@ -111,10 +111,10 @@ module.exports = {
           {
             video: { url: mediaLinks[i] },
             caption:
-              `🎥 *Instagram Download Complete!* ✨\n\n🔗 *Source:* ${url}\n📦 *Video ${i + 1} of ${limit}*\n\n_Powered by Silva MD Bot_`,
+              `🎥 *Instagram Download Complete!* ✨\n\n🔗 *Source:* ${url}\n📦 *Video ${i + 1} of ${limit}*\n\n_Powered by BELTAH-MD MD Bot_`,
             contextInfo: {
               externalAdReply: {
-                title: "Silva MINI - Instagram Downloader",
+                title: "BELTAH-MD MINI - Instagram Downloader",
                 body: "Video fetched successfully 🎬",
                 thumbnailUrl: "https://files.catbox.moe/5uli5p.jpeg",
                 mediaType: 1,
@@ -138,7 +138,7 @@ module.exports = {
         sender,
         {
           text:
-            "💀 *SILVA MINI MD ERROR:*\n" +
+            "💀 *BELTAH-MD MINI MD ERROR:*\n" +
             (err.message || "Something went wrong fetching the video.") +
             "\n\nTry again later.",
           contextInfo: {
