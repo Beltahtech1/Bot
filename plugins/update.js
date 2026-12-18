@@ -86,14 +86,24 @@ module.exports = {
         }, { quoted: msg });
       }
 
+      const previousCommit = (await run('git', ['rev-parse', 'HEAD'], 30000)).stdout.trim();
       await run('git', ['pull', '--ff-only', 'origin', branch], 90000);
 
       try {
         await run('npm', ['install', '--omit=dev', '--no-audit', '--no-fund'], 180000);
-        await run('npm', ['run', 'check'], 60000);
+        await run('npm', ['run', 'check'], 90000);
       } catch (installError) {
+        let rollbackMessage = 'Rollback could not be completed automatically. Check the host logs before restarting.';
+        try {
+          await run('git', ['reset', '--hard', previousCommit], 30000);
+          await run('npm', ['install', '--omit=dev', '--no-audit', '--no-fund'], 180000);
+          rollbackMessage = 'The previous working source version was restored.';
+        } catch (rollbackError) {
+          rollbackMessage += ' Rollback error: ' + String(rollbackError.message || rollbackError).slice(0, 250);
+        }
         return sock.sendMessage(chat, {
-          text: '⚠️ The source update was pulled, but dependency installation or syntax validation failed. The bot has not been intentionally restarted. Check the host logs and run npm install followed by npm run check.'
+          text: '⚠️ Update validation failed. ' + rollbackMessage +
+            '\\n\\nUpdate error: ' + String(installError.message || installError).slice(0, 350)
         }, { quoted: msg });
       }
 
