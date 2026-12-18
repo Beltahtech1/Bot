@@ -5,7 +5,8 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { execFile } = require('child_process');
-const { promisify, pipeline } = require('util');
+const { promisify } = require('util');
+const { pipeline } = require('stream');
 
 const execFileAsync = promisify(execFile);
 const pipelineAsync = promisify(pipeline);
