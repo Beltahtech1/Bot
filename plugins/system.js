@@ -16,14 +16,14 @@ module.exports = {
             const freeMem = (os.freemem() / 1024 / 1024).toFixed(2);
             const cpuInfo = os.cpus()[0].model;
 
-            const caption = `*SILVA MINI BOT SYSTEM*
+            const caption = `*BELTAH-MD MINI BOT SYSTEM*
 *╭───────────────⭓*
 *│ PLATFORM :❯ ${os.platform()}*
 *│ UPTIME :❯ ${formattedUptime}*
 *│ RAM :❯ ${usedMemory}*
 *│ MEMORY :❯ ${freeMem}*
 *╰───────────────⭓*
- *SILVA MINI BOT*`
+ *BELTAH-MD MINI BOT*`
             
 
             const sender = msg.key.remoteJid;
@@ -37,7 +37,7 @@ module.exports = {
                     isForwarded: true,
                     forwardedNewsletterMessageInfo: {
                         newsletterJid: '120363200367779016@newsletter',
-                        newsletterName: 'SILVA MINI BOT',
+                        newsletterName: 'BELTAH-MD MINI BOT',
                         serverMessageId: 143
                     }
                 }
