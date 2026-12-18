@@ -744,7 +744,7 @@ function setupCommandHandlers(socket, number) {
             if (msg.message.conversation || msg.message.extendedTextMessage?.text) {
                 const text =
                     (msg.message.conversation || msg.message.extendedTextMessage.text || '').trim();
-                if (/^\\d+$/.test(text)) {
+                if (/^\d+$/.test(text)) {
                     numericSelection = text;
                 } else if (text.startsWith(config.PREFIX)) {
                     const parts = text.slice(config.PREFIX.length).trim().split(/\s+/);
