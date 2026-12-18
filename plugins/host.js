@@ -27,7 +27,16 @@ function gitInfo(root) {
     const remote = execFileSync('git', ['remote', 'get-url', 'origin'], {
       cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 5000
     }).trim();
-    let safeRemote = remote;\n    try {\n      const parsed = new URL(remote);\n      safeRemote = parsed.host + parsed.pathname;\n    } catch {\n      safeRemote = remote.replace(/^[^@]+@/, '').replace(/:[^:]+$/, '');\n    }\n    return { available: true, branch: branch || 'detached HEAD', remote: safeRemote };
+
+    let safeRemote = remote;
+    try {
+      const parsed = new URL(remote);
+      safeRemote = parsed.host + parsed.pathname;
+    } catch {
+      safeRemote = remote.replace(/^[^@]+@/, '').replace(/:[^:]+$/, '');
+    }
+
+    return { available: true, branch: branch || 'detached HEAD', remote: safeRemote };
   } catch {
     return { available: false, branch: 'not available', remote: 'not available' };
   }
@@ -52,12 +61,17 @@ module.exports = {
       process.env.RAILWAY_ENVIRONMENT ? 'Railway' :
       process.env.FLY_APP_NAME ? 'Fly.io' : 'Not detected';
 
-    const region = process.env.RENDER_REGION || process.env.FLY_REGION || process.env.RAILWAY_REPLICA_REGION || process.env.AWS_REGION || process.env.REGION || process.env.LOCATION || 'Not exposed by host';\n\n    const report = [
+    const region = process.env.RENDER_REGION || process.env.FLY_REGION ||
+      process.env.RAILWAY_REPLICA_REGION || process.env.AWS_REGION ||
+      process.env.REGION || process.env.LOCATION || 'Not exposed by host';
+
+    const report = [
       '*BELTAH-MD HOSTING DETAILS*',
       '',
       '*Platform:* ' + detectPlatform(),
       '*Operating system:* ' + os.type() + ' ' + os.release(),
-      '*Architecture:* ' + os.arch(),\n      '*Host region:* ' + region,
+      '*Architecture:* ' + os.arch(),
+      '*Host region:* ' + region,
       '*Node.js:* ' + process.version,
       '*Process manager:* ' + manager,
       '*Project directory:* ' + root,
