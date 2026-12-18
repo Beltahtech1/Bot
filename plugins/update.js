@@ -8,8 +8,8 @@ const MAIN_SUDO_NUMBERS = ['254114141192', '254737681758'];
 const execFileAsync = promisify(execFile);
 const ROOT = path.resolve(__dirname, '..');
 
-function isOwner(msg) {
-  if (typeof global.BELTAH_IS_AUTHORIZED === 'function') return global.BELTAH_IS_AUTHORIZED(msg);
+function isOwner(msg, instanceNumber) {
+  if (typeof global.BELTAH_IS_AUTHORIZED === 'function') return global.BELTAH_IS_AUTHORIZED(msg, instanceNumber);
   const configured = String(process.env.OWNER_NUMBER || '').replace(/\D/g, '');
   const allowed = [...MAIN_SUDO_NUMBERS, ...(configured ? [configured] : [])];
   const key = msg?.key || {};
@@ -43,10 +43,10 @@ module.exports = {
   category: 'owner',
   react: '🔄',
 
-  async execute(sock, msg) {
+  async execute(sock, msg, args = [], instanceNumber) {
     const chat = msg.key.remoteJid;
 
-    if (!isOwner(msg)) {
+    if (!isOwner(msg, instanceNumber)) {
       return sock.sendMessage(chat, {
         text: '⛔ This command is restricted to the bot owner.'
       }, { quoted: msg });
