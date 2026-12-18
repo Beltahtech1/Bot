@@ -15,7 +15,7 @@ function isOwner(sock, msg) {
 }
 
 async function run(command, args, timeout = 120000) {
-  return execFileAsync(command, args, {
+  const executable = command === 'npm' && process.platform === 'win32' ? 'npm.cmd' : command;\n  return execFileAsync(executable, args, {
     cwd: ROOT,
     timeout,
     maxBuffer: 5 * 1024 * 1024,
