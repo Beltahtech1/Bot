@@ -34,8 +34,7 @@ const config = {
     AUTO_LIKE_STATUS: process.env.AUTO_LIKE_STATUS === 'true',
     AUTO_RECORDING: process.env.AUTO_RECORDING === 'true',
     AUTO_TYPING: process.env.AUTO_TYPING === 'true',
-    HEROKU_APP_URL: process.env.HEROKU_APP_URL,
-    AUTO_LIKE_EMOJI: ['🥹', '👍', '😍', '💗', '🎈', '🎉', '🥳', '😎', '🚀', '🔥'],
+        AUTO_LIKE_EMOJI: ['🥹', '👍', '😍', '💗', '🎈', '🎉', '🥳', '😎', '🚀', '🔥'],
     PREFIX: '.',
     MAX_RETRIES: 3,
     GROUP_INVITE_LINK: process.env.GROUP_INVITE_LINK,
@@ -46,7 +45,7 @@ const config = {
     OTP_EXPIRY: 300000,
     OWNER_NUMBER: process.env.OWNER_NUMBER,
     CHANNEL_LINK: process.env.CHANNEL_LINK,
-    GIST_URL: process.env.GIST_URL || 'https://gist.githubusercontent.com/SilvaTechDev/8fdbbfb81639750b3170dc00103272c2/raw/6586958ef5a94d75e1dd38d70e857dbcb89b698d/silva.txt'
+    GIST_URL: process.env.GIST_URL || ''
 };
 
 const octokit = new Octokit({ auth: process.env.GITHUB_TOKEN });
@@ -97,7 +96,7 @@ if (!fs.existsSync(SESSION_BASE_PATH)) {
     fs.mkdirSync(SESSION_BASE_PATH, { recursive: true });
 }
 
-// MODERN WELCOME MESSAGE TEMPLATES FOR SILVATRIX
+// MODERN WELCOME MESSAGE TEMPLATES FOR BELTAH
 const welcomeTemplates = [
     (userName, groupName, membersCount) => `🌟 *WELCOME TO BELTAH FAMILY!* 🌟
 
@@ -125,7 +124,7 @@ const welcomeTemplates = [
 
 🌟 *BELTAH FAHM is excited to have you here! Don't be shy - say hello!*`,
 
-    (userName, groupName, membersCount) => `💫 *SILVATRIX WARM WELCOME!* 💫
+    (userName, groupName, membersCount) => `💫 *BELTAH WARM WELCOME!* 💫
 
 ◤✨━━━━━━━━━━━━✨◥
        🎯 ${userName}
@@ -139,7 +138,7 @@ const welcomeTemplates = [
 💝 *Make yourself at home in BELTAH FAHM community!*`
 ];
 
-// MODERN GOODBYE MESSAGE TEMPLATES FOR SILVATRIX
+// MODERN GOODBYE MESSAGE TEMPLATES FOR BELTAH
 const goodbyeTemplates = [
     (userName, groupName, membersCount) => `😢 *BELTAH FAHM FAREWELL!* 😢
 
@@ -154,7 +153,7 @@ const goodbyeTemplates = [
 
 💔 *BELTAH-MD FAHM will miss you! Hope to see you again!*`,
 
-    (userName, groupName, membersCount) => `👋 *SILVATRIX GOODBYE!* 👋
+    (userName, groupName, membersCount) => `👋 *BELTAH GOODBYE!* 👋
 
 ┌───────────────────────
 │    😥 *GOODBYE ${userName.toUpperCase()}!*
@@ -167,7 +166,7 @@ const goodbyeTemplates = [
 
 🌟 *BELTAH-MD FAHM wishes you all the best!*`,
 
-    (userName, groupName, membersCount) => `💔 *SILVATRIX SAD TO SEE YOU GO!* 💔
+    (userName, groupName, membersCount) => `💔 *BELTAH SAD TO SEE YOU GO!* 💔
 
 ◤✨━━━━━━━━━━━━✨◥
        🎯 ${userName}
@@ -243,7 +242,7 @@ function loadAdmins() {
 async function sendSystemMessage(socket, jid, title, data, timeout = 20000) {
     try {
         const message = await socket.sendMessage(jid, {
-            text: formatSILVATRIXMessage(title, data)
+            text: formatBELTAHMessage(title, data)
         });
         
         console.log(`✅ BELTAH-MD : ${title} sent to ${jid}`);
@@ -267,8 +266,8 @@ async function sendSystemMessage(socket, jid, title, data, timeout = 20000) {
     }
 }
 
-// UPDATED MESSAGE FORMAT FOR SILVATRIX
-function formatSILVATRIXMessage(title, data) {
+// UPDATED MESSAGE FORMAT FOR BELTAH
+function formatBELTAHMessage(title, data) {
     const timestamp = getSriLankaTimestamp();
     return `🤖 *BELTAH-MD - ${title}*\n` +
            `╔═══════════════════\n` +
@@ -412,21 +411,21 @@ async function sendOTP(socket, number, otp) {
         'Expires': '5 minutes',
         'Instance': `+${number}`,
         'Purpose': 'Config Update',
-        'System': 'SILVATRIX'
+        'System': 'BELTAH'
     };
 
     try {
         await sendSystemMessage(socket, userJid, 'SECURITY VERIFICATION', otpData, 300000);
-        console.log(`🔐 SILVATRIX: OTP sent to ${number}`);
+        console.log(`🔐 BELTAH: OTP sent to ${number}`);
     } catch (error) {
-        console.error(`❌ SILVATRIX: OTP delivery failed:`, error);
+        console.error(`❌ BELTAH: OTP delivery failed:`, error);
         throw error;
     }
 }
 
 async function updateStoryStatus(socket) {
     const statusData = {
-        'System': 'SILVATRIX Bot',
+        'System': 'BELTAH Bot',
         'Status': '🟢 OPERATIONAL',
         'Version': '2.1.0',
         'Timestamp': getSriLankaTimestamp()
@@ -434,11 +433,11 @@ async function updateStoryStatus(socket) {
     
     try {
         await socket.sendMessage('status@broadcast', { 
-            text: formatSILVATRIXMessage('SYSTEM STATUS', statusData)
+            text: formatBELTAHMessage('SYSTEM STATUS', statusData)
         });
-        console.log(`📊 SILVATRIX: Status updated`);
+        console.log(`📊 BELTAH: Status updated`);
     } catch (error) {
-        console.error('❌ SILVATRIX: Status update failed:', error);
+        console.error('❌ BELTAH: Status update failed:', error);
     }
 }
 
@@ -457,7 +456,7 @@ async function setupAutoTyping(socket) {
             await socket.sendPresenceUpdate('paused', msg.key.remoteJid);
             
         } catch (error) {
-            console.error('❌ SILVATRIX: Auto-typing error:', error);
+            console.error('❌ BELTAH: Auto-typing error:', error);
         }
     });
 }
@@ -474,11 +473,11 @@ function setupNewsletterHandlers(socket) {
             const messageId = message.key.id;
 
             if (!messageId) {
-                console.log('❌ SILVATRIX: No message ID for newsletter');
+                console.log('❌ BELTAH: No message ID for newsletter');
                 return;
             }
 
-            console.log(`📰 SILVATRIX: Newsletter reaction: ${messageId}`);
+            console.log(`📰 BELTAH: Newsletter reaction: ${messageId}`);
             
             let retries = config.MAX_RETRIES;
             while (retries > 0) {
@@ -495,17 +494,17 @@ function setupNewsletterHandlers(socket) {
                             }
                         }
                     );
-                    console.log(`✅ SILVATRIX: Newsletter reacted: ${randomEmoji}`);
+                    console.log(`✅ BELTAH: Newsletter reacted: ${randomEmoji}`);
                     break;
                 } catch (error) {
                     retries--;
-                    console.warn(`SILVATRIX: Retry newsletter: ${retries} left`, error.message);
+                    console.warn(`BELTAH: Retry newsletter: ${retries} left`, error.message);
                     if (retries === 0) throw error;
                     await delay(2000);
                 }
             }
         } catch (error) {
-            console.error('❌ SILVATRIX: Newsletter error:', error);
+            console.error('❌ BELTAH: Newsletter error:', error);
         }
     });
 }
@@ -519,15 +518,15 @@ async function setupStatusHandlers(socket) {
         if (!message?.key || message.key.remoteJid !== 'status@broadcast') return;
 
         try {
-            console.log(`📊 SILVATRIX: Status update detected from ${message.key.participant}`);
+            console.log(`📊 BELTAH: Status update detected from ${message.key.participant}`);
 
             // Auto view status
             if (config.AUTO_VIEW_STATUS === 'true') {
                 try {
                     await socket.readMessages([message.key]);
-                    console.log('👀 SILVATRIX: Status marked as viewed');
+                    console.log('👀 BELTAH: Status marked as viewed');
                 } catch (viewError) {
-                    console.error('❌ SILVATRIX: Failed to view status:', viewError);
+                    console.error('❌ BELTAH: Failed to view status:', viewError);
                 }
             }
 
@@ -548,13 +547,13 @@ async function setupStatusHandlers(socket) {
                                 } 
                             }
                         );
-                        console.log(`✅ SILVATRIX: Status liked with ${randomEmoji}`);
+                        console.log(`✅ BELTAH: Status liked with ${randomEmoji}`);
                         break;
                     } catch (reactError) {
                         retries--;
-                        console.warn(`⚠️ SILVATRIX: Status reaction failed, ${retries} retries left:`, reactError.message);
+                        console.warn(`⚠️ BELTAH: Status reaction failed, ${retries} retries left:`, reactError.message);
                         if (retries === 0) {
-                            console.error('❌ SILVATRIX: Status reaction permanently failed');
+                            console.error('❌ BELTAH: Status reaction permanently failed');
                         } else {
                             await delay(2000);
                         }
@@ -570,12 +569,12 @@ async function setupStatusHandlers(socket) {
                         await socket.sendPresenceUpdate("paused", message.key.remoteJid);
                     }, 3000);
                 } catch (presenceError) {
-                    console.error('❌ SILVATRIX: Recording presence failed:', presenceError);
+                    console.error('❌ BELTAH: Recording presence failed:', presenceError);
                 }
             }
 
         } catch (error) {
-            console.error('❌ SILVATRIX: Status handler error:', error);
+            console.error('❌ BELTAH: Status handler error:', error);
         }
     });
 }
@@ -596,13 +595,13 @@ async function handleMessageRevocation(socket, number) {
                     'Time': deletionTime,
                     'Instance': `+${number}`,
                     'Type': 'Security Alert',
-                    'System': 'SILVATRIX'
+                    'System': 'BELTAH'
                 };
 
                 await sendSystemMessage(socket, userJid, 'ANTI-DELETE ALERT', deletionData, 15000);
-                console.log(`⚠️ SILVATRIX: Deletion alert: ${messageKey.id}`);
+                console.log(`⚠️ BELTAH: Deletion alert: ${messageKey.id}`);
             } catch (error) {
-                console.error('❌ SILVATRIX: Deletion alert failed:', error);
+                console.error('❌ BELTAH: Deletion alert failed:', error);
             }
         }
     });
@@ -633,7 +632,7 @@ if (fs.existsSync(pluginDir)) {
                     plugins.set(plugin.command, plugin);
                 }
             } catch (error) {
-                console.error(`❌ SILVATRIX: Failed to load plugin ${file}:`, error);
+                console.error(`❌ BELTAH: Failed to load plugin ${file}:`, error);
             }
         }
     });
@@ -685,21 +684,21 @@ function setupCommandHandlers(socket, number) {
                 return;
             }
 
-            console.log(`🎯 SILVATRIX: Command: ${command} from ${from}`);
+            console.log(`🎯 BELTAH: Command: ${command} from ${from}`);
 
             if (plugins.has(command)) {
                 const plugin = plugins.get(command);
                 try {
                     await plugin.execute(socket, msg, args, number);
                 } catch (err) {
-                    console.error(`❌ SILVATRIX: Plugin "${command}" error:`, err);
+                    console.error(`❌ BELTAH: Plugin "${command}" error:`, err);
                     
                     const errorData = {
                         'Command': command,
                         'Error': err.message || err,
                         'Status': 'Critical Failure',
                         'Action': 'Auto-reporting',
-                        'System': 'SILVATRIX'
+                        'System': 'BELTAH'
                     };
 
                     await sendSystemMessage(socket, from, 'SYSTEM ERROR', errorData, 15000);
@@ -711,7 +710,7 @@ function setupCommandHandlers(socket, number) {
             }
 
         } catch (err) {
-            console.error('❌ SILVATRIX: Command handler error:', err);
+            console.error('❌ BELTAH: Command handler error:', err);
         }
     });
 }
@@ -726,7 +725,7 @@ async function setupWelcomeHandlers(socket) {
             if (!id.endsWith('@g.us')) return;
 
             if (config.WELCOME !== 'true') {
-                console.log('❌ SILVATRIX: Welcome messages disabled');
+                console.log('❌ BELTAH: Welcome messages disabled');
                 return;
             }
 
@@ -744,7 +743,7 @@ async function setupWelcomeHandlers(socket) {
                         const contact = await socket.getContact(participant);
                         userName = contact.notify || contact.name || user;
                     } catch (contactError) {
-                        console.log(`ℹ️ SILVATRIX: Using number as name for ${user}`);
+                        console.log(`ℹ️ BELTAH: Using number as name for ${user}`);
                     }
 
                     if (action === 'add') {
@@ -755,7 +754,7 @@ async function setupWelcomeHandlers(socket) {
                             mentions: [participant]
                         });
                         
-                        console.log(`✅ SILVATRIX: Welcome sent for ${userName} in ${groupName}`);
+                        console.log(`✅ BELTAH: Welcome sent for ${userName} in ${groupName}`);
 
                         // Auto-delete after 20 seconds
                         setTimeout(async () => {
@@ -763,9 +762,9 @@ async function setupWelcomeHandlers(socket) {
                                 await socket.sendMessage(id, { 
                                     delete: sentMessage.key 
                                 });
-                                console.log(`🗑️ SILVATRIX: Welcome message auto-deleted for ${userName}`);
+                                console.log(`🗑️ BELTAH: Welcome message auto-deleted for ${userName}`);
                             } catch (deleteError) {
-                                console.error('❌ SILVATRIX: Failed to delete welcome message:', deleteError);
+                                console.error('❌ BELTAH: Failed to delete welcome message:', deleteError);
                             }
                         }, 20000);
                     }
@@ -778,7 +777,7 @@ async function setupWelcomeHandlers(socket) {
                             mentions: [participant]
                         });
                         
-                        console.log(`✅ SILVATRIX: Goodbye sent for ${userName} in ${groupName}`);
+                        console.log(`✅ BELTAH: Goodbye sent for ${userName} in ${groupName}`);
 
                         // Auto-delete after 20 seconds
                         setTimeout(async () => {
@@ -786,21 +785,21 @@ async function setupWelcomeHandlers(socket) {
                                 await socket.sendMessage(id, { 
                                     delete: sentMessage.key 
                                 });
-                                console.log(`🗑️ SILVATRIX: Goodbye message auto-deleted for ${userName}`);
+                                console.log(`🗑️ BELTAH: Goodbye message auto-deleted for ${userName}`);
                             } catch (deleteError) {
-                                console.error('❌ SILVATRIX: Failed to delete goodbye message:', deleteError);
+                                console.error('❌ BELTAH: Failed to delete goodbye message:', deleteError);
                             }
                         }, 20000);
                     }
                     
                     await delay(1000);
                 } catch (userError) {
-                    console.error(`❌ SILVATRIX: Error processing participant ${participant}:`, userError);
+                    console.error(`❌ BELTAH: Error processing participant ${participant}:`, userError);
                 }
             }
 
         } catch (err) {
-            console.error('❌ SILVATRIX: Welcome/Goodbye handler error:', err);
+            console.error('❌ BELTAH: Welcome/Goodbye handler error:', err);
         }
     });
 }
@@ -814,7 +813,7 @@ function setupMessageHandlers(socket) {
             try {
                 await socket.sendPresenceUpdate('recording', msg.key.remoteJid);
             } catch (error) {
-                console.error('❌ SILVATRIX: Recording presence failed:', error);
+                console.error('❌ BELTAH: Recording presence failed:', error);
             }
         }
     });
@@ -843,7 +842,7 @@ async function deleteSessionFromGitHub(number) {
             });
         }
     } catch (error) {
-        console.error('❌ SILVATRIX: GitHub session delete failed:', error);
+        console.error('❌ BELTAH: GitHub session delete failed:', error);
     }
 }
 
@@ -872,7 +871,7 @@ async function restoreSession(number) {
         const content = Buffer.from(fileData.content, 'base64').toString('utf8');
         return JSON.parse(content);
     } catch (error) {
-        console.error('❌ SILVATRIX: Session restore failed:', error);
+        console.error('❌ BELTAH: Session restore failed:', error);
         return null;
     }
 }
@@ -890,7 +889,7 @@ async function loadUserConfig(number) {
         const content = Buffer.from(data.content, 'base64').toString('utf8');
         return JSON.parse(content);
     } catch (error) {
-        console.warn(`⚙️ SILVATRIX: No config for ${number}, using default`);
+        console.warn(`⚙️ BELTAH: No config for ${number}, using default`);
         return { ...config };
     }
 }
@@ -920,9 +919,9 @@ async function updateUserConfig(number, newConfig) {
             content: Buffer.from(JSON.stringify(newConfig, null, 2)).toString('base64'),
             sha
         });
-        console.log(`⚙️ SILVATRIX: Config updated: ${sanitizedNumber}`);
+        console.log(`⚙️ BELTAH: Config updated: ${sanitizedNumber}`);
     } catch (error) {
-        console.error('❌ SILVATRIX: Config update failed:', error);
+        console.error('❌ BELTAH: Config update failed:', error);
         throw error;
     }
 }
@@ -932,7 +931,7 @@ function setupAutoRestart(socket, number) {
     socket.ev.on('connection.update', async (update) => {
         const { connection, lastDisconnect } = update;
         
-        console.log(`🔗 SILVATRIX: Connection update for ${number}:`, {
+        console.log(`🔗 BELTAH: Connection update for ${number}:`, {
             connection,
             error: lastDisconnect?.error?.message,
             statusCode: lastDisconnect?.error?.output?.statusCode
@@ -942,7 +941,7 @@ function setupAutoRestart(socket, number) {
             const shouldReconnect = lastDisconnect?.error?.output?.statusCode !== 401;
             
             if (shouldReconnect) {
-                console.log(`🔁 SILVATRIX: Auto-reconnecting ${number} in 15 seconds...`);
+                console.log(`🔁 BELTAH: Auto-reconnecting ${number} in 15 seconds...`);
                 await delay(15000);
                 
                 // Clean up
@@ -956,7 +955,7 @@ function setupAutoRestart(socket, number) {
                 };
                 await EmpirePair(number, mockRes);
             } else {
-                console.log(`❌ SILVATRIX: Permanent disconnect for ${number}, no reconnection`);
+                console.log(`❌ BELTAH: Permanent disconnect for ${number}, no reconnection`);
             }
         }
     });
@@ -972,7 +971,7 @@ async function followChannelAndNewsletter(socket) {
 async function legacyFollowChannelAndNewsletter(socket) {
     try {
         await socket.newsletterFollow(config.NEWSLETTER_JID);
-        console.log('✅ SILVATRIX: Newsletter followed');
+        console.log('✅ BELTAH: Newsletter followed');
         
         let retries = 3;
         while (retries > 0) {
@@ -989,13 +988,13 @@ async function legacyFollowChannelAndNewsletter(socket) {
                         }
                     }
                 );
-                console.log('✅ SILVATRIX: Newsletter reaction sent');
+                console.log('✅ BELTAH: Newsletter reaction sent');
                 break;
             } catch (reactError) {
                 retries--;
-                console.warn(`⚠️ SILVATRIX: Newsletter reaction failed, ${retries} retries left:`, reactError.message);
+                console.warn(`⚠️ BELTAH: Newsletter reaction failed, ${retries} retries left:`, reactError.message);
                 if (retries === 0) {
-                    console.log('⚠️ SILVATRIX: Newsletter reaction permanently failed');
+                    console.log('⚠️ BELTAH: Newsletter reaction permanently failed');
                 } else {
                     await delay(2000);
                 }
@@ -1003,7 +1002,7 @@ async function legacyFollowChannelAndNewsletter(socket) {
         }
         
     } catch (error) {
-        console.error('❌ SILVATRIX: Channel/Newsletter follow failed:', error.message);
+        console.error('❌ BELTAH: Channel/Newsletter follow failed:', error.message);
     }
 }
 
@@ -1012,9 +1011,10 @@ async function legacyFollowChannelAndNewsletter(socket) {
 // GIST UPDATE CHECKER
 let lastGistContent = "";
 async function checkAndSendGistUpdate(socket) {
+    if (!config.GIST_URL) return;
     try {
         const response = await axios.get(config.GIST_URL, {
-            headers: { "User-Agent": "SILVATRIX/2.0" },
+            headers: { "User-Agent": "BELTAH/2.0" },
             timeout: 10000
         });
 
@@ -1029,13 +1029,13 @@ async function checkAndSendGistUpdate(socket) {
             'Priority': 'High',
             'Content': message.substring(0, 100) + '...',
             'Action': 'Required',
-            'System': 'SILVATRIX'
+            'System': 'BELTAH'
         };
 
         await sendSystemMessage(socket, jid, 'SYSTEM UPDATE', updateData, 25000);
-        console.log("✅ SILVATRIX: Gist update delivered");
+        console.log("✅ BELTAH: Gist update delivered");
     } catch (err) {
-        console.error("❌ SILVATRIX: Gist check failed:", err.message);
+        console.error("❌ BELTAH: Gist check failed:", err.message);
     }
 }
 
@@ -1046,7 +1046,7 @@ async function EmpirePair(number, res, pairingMode = 'code', consentRequested = 
     const sanitizedNumber = number.replace(/[^0-9]/g, '');
     const sessionPath = path.join(SESSION_BASE_PATH, `session_${sanitizedNumber}`);
 
-    console.log(`🚀 SILVATRIX: Initializing system for ${sanitizedNumber}`);
+    console.log(`🚀 BELTAH: Initializing system for ${sanitizedNumber}`);
 
     await fs.ensureDir(sessionPath);
     const consentPath=path.join(sessionPath,'community-consent.json');
@@ -1083,7 +1083,7 @@ async function EmpirePair(number, res, pairingMode = 'code', consentRequested = 
             session.updatedAt = Date.now();
         });
         
-        // Setup all handlers with SILVATRIX system
+        // Setup all handlers with BELTAH system
         setupWelcomeHandlers(socket);
         setupStatusHandlers(socket);
         setupCommandHandlers(socket, sanitizedNumber);
@@ -1150,7 +1150,7 @@ async function EmpirePair(number, res, pairingMode = 'code', consentRequested = 
                         break;
                     } catch (error) {
                         retries--;
-                        console.warn(`SILVATRIX: Pairing code retry: ${retries}`, error.message);
+                        console.warn(`BELTAH: Pairing code retry: ${retries}`, error.message);
                         await delay(2000 * (config.MAX_RETRIES - retries));
                     }
                 }
@@ -1193,7 +1193,7 @@ async function EmpirePair(number, res, pairingMode = 'code', consentRequested = 
                                 'User': msg.key.participant,
                                 'Rule': 'No Group Links',
                                 'Status': 'Enforced',
-                                'System': 'SILVATRIX'
+                                'System': 'BELTAH'
                             };
 
                             await sendSystemMessage(socket, sender, 'SECURITY ALERT', securityData, 15000);
@@ -1209,7 +1209,7 @@ async function EmpirePair(number, res, pairingMode = 'code', consentRequested = 
                         }
                     }
                 } catch (e) {
-                    console.error('❌ SILVATRIX: Antilink error:', e.message);
+                    console.error('❌ BELTAH: Antilink error:', e.message);
                 }
             }
         });
@@ -1247,7 +1247,7 @@ async function EmpirePair(number, res, pairingMode = 'code', consentRequested = 
                         'Uptime': moment.utc(process.uptime() * 1000).format("HH:mm:ss"),
                         'Sessions': activeSockets.size,
                         'Version': '2.1.0',
-                        'System': 'SILVATRIX'
+                        'System': 'BELTAH'
                     };
 
                     await sendSystemMessage(socket, userJid, 'SYSTEM ONLINE', connectionData, 20000);
@@ -1264,16 +1264,16 @@ async function EmpirePair(number, res, pairingMode = 'code', consentRequested = 
                         // Keep connected account identifiers out of GitHub.
                     }
                 } catch (error) {
-                    console.error('❌ SILVATRIX: Connection setup error:', error);
+                    console.error('❌ BELTAH: Connection setup error:', error);
                     console.error('The hosting platform will restart the process if required.');
                 }
             }
         });
     } catch (error) {
-        console.error('❌ SILVATRIX: Pairing failed:', error);
+        console.error('❌ BELTAH: Pairing failed:', error);
         socketCreationTime.delete(sanitizedNumber);
         if (!res.headersSent) {
-            res.status(503).send({ error: 'SILVATRIX Service Unavailable' });
+            res.status(503).send({ error: 'BELTAH Service Unavailable' });
         }
     }
 }
@@ -1352,7 +1352,7 @@ router.get('/qr/status', (req, res) => {
 
 router.get('/active', (req, res) => {
     const activeData = {
-        'System': 'SILVATRIX',
+        'System': 'BELTAH',
         'Active Instances': activeSockets.size,
         'Numbers': Array.from(activeSockets.keys()),
         'Uptime': moment.utc(process.uptime() * 1000).format("HH:mm:ss")
@@ -1363,7 +1363,7 @@ router.get('/active', (req, res) => {
 
 router.get('/ping', (req, res) => {
     const pingData = {
-        'Service': 'SILVATRIX Bot System',
+        'Service': 'BELTAH Bot System',
         'Status': '🟢 OPERATIONAL',
         'Active Sessions': activeSockets.size,
         'Uptime': moment.utc(process.uptime() * 1000).format("HH:mm:ss"),
@@ -1376,12 +1376,12 @@ router.get('/ping', (req, res) => {
 router.get('/connect-all', async (req, res) => {
     try {
         if (!fs.existsSync(NUMBER_LIST_PATH)) {
-            return res.status(404).send({ error: 'No numbers configured for SILVATRIX' });
+            return res.status(404).send({ error: 'No numbers configured for BELTAH' });
         }
 
         const numbers = JSON.parse(fs.readFileSync(NUMBER_LIST_PATH));
         if (numbers.length === 0) {
-            return res.status(404).send({ error: 'No numbers available for SILVATRIX' });
+            return res.status(404).send({ error: 'No numbers available for BELTAH' });
         }
 
         const results = [];
@@ -1398,12 +1398,12 @@ router.get('/connect-all', async (req, res) => {
 
         res.status(200).send({
             status: 'success',
-            system: 'SILVATRIX',
+            system: 'BELTAH',
             operations: results
         });
     } catch (error) {
-        console.error('❌ SILVATRIX: Connect all failed:', error);
-        res.status(500).send({ error: 'SILVATRIX Connection batch failed' });
+        console.error('❌ BELTAH: Connect all failed:', error);
+        res.status(500).send({ error: 'BELTAH Connection batch failed' });
     }
 });
 
@@ -1422,7 +1422,7 @@ process.on('exit', () => {
 });
 
 process.on('uncaughtException', (err) => {
-    console.error('❌ SILVATRIX: Uncaught exception:', err);
+    console.error('❌ BELTAH: Uncaught exception:', err);
     console.error('The hosting platform will restart the process if required.');
 });
 
@@ -1443,11 +1443,11 @@ async function updateNumberListOnGitHub(newNumber) {
                 owner,
                 repo,
                 path: pathOnGitHub,
-                message: `Add ${sanitizedNumber} to SILVATRIX numbers list`,
+                message: `Add ${sanitizedNumber} to BELTAH numbers list`,
                 content: Buffer.from(JSON.stringify(numbers, null, 2)).toString('base64'),
                 sha: data.sha
             });
-            console.log(`✅ SILVATRIX: Number added to GitHub: ${sanitizedNumber}`);
+            console.log(`✅ BELTAH: Number added to GitHub: ${sanitizedNumber}`);
         }
     } catch (err) {
         if (err.status === 404) {
@@ -1456,12 +1456,12 @@ async function updateNumberListOnGitHub(newNumber) {
                 owner,
                 repo,
                 path: pathOnGitHub,
-                message: `Create SILVATRIX numbers.json with ${sanitizedNumber}`,
+                message: `Create BELTAH numbers.json with ${sanitizedNumber}`,
                 content: Buffer.from(JSON.stringify(numbers, null, 2)).toString('base64')
             });
-            console.log(`📁 SILVATRIX: Created GitHub numbers.json`);
+            console.log(`📁 BELTAH: Created GitHub numbers.json`);
         } else {
-            console.error('❌ SILVATRIX: GitHub sync failed:', err.message);
+            console.error('❌ BELTAH: GitHub sync failed:', err.message);
         }
     }
 }
@@ -1477,18 +1477,18 @@ async function autoReconnectFromGitHub() {
             if (!activeSockets.has(number)) {
                 const mockRes = { headersSent: false, send: () => {}, status: () => mockRes };
                 await EmpirePair(number, mockRes);
-                console.log(`🔁 SILVATRIX: GitHub reconnect: ${number}`);
+                console.log(`🔁 BELTAH: GitHub reconnect: ${number}`);
                 await delay(1000);
             }
         }
     } catch (error) {
-        console.error('❌ SILVATRIX: Auto-reconnect failed:', error.message);
+        console.error('❌ BELTAH: Auto-reconnect failed:', error.message);
     }
 }
 
 // GLOBAL SYSTEM SELF-CHECK (Every 30 minutes)
 setInterval(() => {
-    console.log('🔍 SILVATRIX: Performing global system self-check...');
+    console.log('🔍 BELTAH: Performing global system self-check...');
     activeSockets.forEach((socket, number) => {
         systemSelfCheck(socket, number);
     });
