@@ -9,11 +9,19 @@ const execFileAsync = promisify(execFile);
 const ROOT = path.resolve(__dirname, '..');
 
 function isOwner(msg) {
-  if (msg.key?.fromMe) return true;
+  if (typeof global.BELTAH_IS_AUTHORIZED === 'function') return global.BELTAH_IS_AUTHORIZED(msg);
   const configured = String(process.env.OWNER_NUMBER || '').replace(/\D/g, '');
-  const sender = String(msg.key?.participant || msg.key?.remoteJid || '')
-    .split('@')[0].replace(/\D/g, '');
-  return Boolean(sender) && (MAIN_SUDO_NUMBERS.includes(sender) || (configured && sender === configured));
+  const allowed = [...MAIN_SUDO_NUMBERS, ...(configured ? [configured] : [])];
+  const key = msg?.key || {};
+  const candidates = [key.participantAlt, key.remoteJidAlt, key.senderPn, key.participantPn, key.participant, key.remoteJid];
+  return candidates.some(value => {
+    const raw = String(value || '').trim();
+    if (/@lid$/i.test(raw)) return false;
+    const jid = raw.split('@');
+    if (jid[1] && !['s.whatsapp.net', 'c.us'].includes(jid[1])) return false;
+    const number = jid[0].replace(/\D/g, '');
+    return number && allowed.includes(number);
+  });
 }
 
 async function run(command, args, timeout = 120000) {
