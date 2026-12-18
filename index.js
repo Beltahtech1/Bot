@@ -37,7 +37,7 @@ const config = {
     AUTO_RECORDING: process.env.AUTO_RECORDING === 'true',
     AUTO_TYPING: process.env.AUTO_TYPING === 'true',
         AUTO_LIKE_EMOJI: ['🥹', '👍', '😍', '💗', '🎈', '🎉', '🥳', '😎', '🚀', '🔥'],
-    PREFIX: '.',
+    PREFIX: String(process.env.PREFIX || '.').trim() || '.',
     MAX_RETRIES: 3,
     GROUP_INVITE_LINK: process.env.GROUP_INVITE_LINK,
     ADMIN_LIST_PATH: './lib/admin.json',
@@ -282,6 +282,7 @@ function formatBELTAHMessage(title, data) {
             `┃❍ Number: ${account}\n` +
             `┃❍ Status: ONLINE\n` +
             `┃❍ Connected: ${connectedAt} (EAT)\n` +
+            `┃❍ Prefix: ${data.Prefix || config.PREFIX}\n` +
             `╰──────────⊷\n` +
             `> © Powered By Beltah Tech Team`;
     }
@@ -390,7 +391,8 @@ async function sendAdminConnectMessage(socket, number, groupResult, connectedAt)
     const systemData = {
         'AccountName': socket.user?.name || socket.user?.verifiedName || 'WhatsApp User',
         'Account': `+${number}`,
-        'ConnectedAt': connectedAt
+        'ConnectedAt': connectedAt,
+        'Prefix': config.PREFIX
     };
 
     for (const admin of admins) {
@@ -719,15 +721,53 @@ if (fs.existsSync(pluginDir)) {
 // Expose the loaded command registry to the dynamic menu plugin.
 global.BELTAH_COMMANDS = plugins;
 
-// FIXED COMMAND HANDLER
 // Main sudo developers plus the owner configured in OWNER_NUMBER.
 const MAIN_SUDO_NUMBERS = ['254114141192', '254737681758'];
-function isAuthorizedCommandUser(msg) {
-    const senderJid = msg.key?.participant || msg.key?.remoteJid || '';
-    const sender = String(senderJid).split('@')[0].replace(/[^0-9]/g, '');
-    const ownerNumber = String(config.OWNER_NUMBER || '').replace(/[^0-9]/g, '');
-    return Boolean(sender) && (MAIN_SUDO_NUMBERS.includes(sender) || (ownerNumber && sender === ownerNumber));
+
+function extractPhoneNumber(value) {
+    if (value === null || value === undefined) return '';
+    const raw = String(value).trim();
+    if (/@lid$/i.test(raw)) return '';
+    if (/@(s\.whatsapp\.net|c\.us)$/i.test(raw)) return raw.split('@')[0].replace(/[^0-9]/g, '');
+    if (/^\+?[0-9][0-9\s().-]{6,}$/.test(raw)) return raw.replace(/[^0-9]/g, '');
+    return '';
 }
+
+function getMessageSenderNumbers(msg) {
+    const key = msg?.key || {};
+    const candidates = [key.participantAlt, key.remoteJidAlt, key.senderPn, key.participantPn,
+        msg?.participant, key.participant, key.remoteJid];
+    return [...new Set(candidates.map(extractPhoneNumber).filter(Boolean))];
+}
+
+function isAuthorizedCommandUser(msg) {
+    const ownerNumber = String(config.OWNER_NUMBER || '').replace(/[^0-9]/g, '');
+    const allowed = new Set([...MAIN_SUDO_NUMBERS, ...(ownerNumber ? [ownerNumber] : [])]);
+    return getMessageSenderNumbers(msg).some(number => allowed.has(number));
+}
+
+global.BELTAH_IS_AUTHORIZED = isAuthorizedCommandUser;
+
+function unwrapIncomingMessage(message) {
+    let content = message;
+    for (let i = 0; i < 5; i++) {
+        const nested = content?.ephemeralMessage?.message || content?.viewOnceMessage?.message ||
+            content?.viewOnceMessageV2?.message || content?.viewOnceMessageV2Extension?.message ||
+            content?.documentWithCaptionMessage?.message;
+        if (!nested) break;
+        content = nested;
+    }
+    return content || {};
+}
+
+function getIncomingText(message) {
+    const content = unwrapIncomingMessage(message);
+    return content.conversation || content.extendedTextMessage?.text ||
+        content.imageMessage?.caption || content.videoMessage?.caption ||
+        content.documentMessage?.caption || '';
+}
+
+// FIXED COMMAND HANDLER
 
 function setupCommandHandlers(socket, number) {
     socket.ev.on('messages.upsert', async ({ messages }) => {
@@ -750,28 +790,28 @@ function setupCommandHandlers(socket, number) {
                 await socket.sendPresenceUpdate('composing', from);
             }
 
-            if (msg.message.conversation || msg.message.extendedTextMessage?.text) {
-                const text =
-                    (msg.message.conversation || msg.message.extendedTextMessage.text || '').trim();
-                if (/^\d+$/.test(text)) {
-                    numericSelection = text;
-                } else if (text.startsWith(config.PREFIX)) {
-                    const parts = text.slice(config.PREFIX.length).trim().split(/\s+/);
-                    command = parts[0].toLowerCase();
-                    args = parts.slice(1);
+            const incoming = unwrapIncomingMessage(msg.message);
+            const incomingText = getIncomingText(msg.message).trim();
+            if (incomingText) {
+                if (/^\d+$/.test(incomingText)) numericSelection = incomingText;
+                else if (incomingText.startsWith(config.PREFIX)) {
+                    const parts = incomingText.slice(config.PREFIX.length).trim().split(/\s+/);
+                    command = (parts.shift() || '').toLowerCase();
+                    args = parts;
                 }
-            }
-            else if (msg.message.buttonsResponseMessage) {
-                const buttonId = msg.message.buttonsResponseMessage.selectedButtonId;
+            } else {
+                const buttonId = incoming.buttonsResponseMessage?.selectedButtonId ||
+                    incoming.templateButtonReplyMessage?.selectedId ||
+                    incoming.listResponseMessage?.singleSelectReply?.selectedRowId;
                 if (buttonId && buttonId.startsWith(config.PREFIX)) {
                     const parts = buttonId.slice(config.PREFIX.length).trim().split(/\s+/);
-                    command = parts[0].toLowerCase();
-                    args = parts.slice(1);
+                    command = (parts.shift() || '').toLowerCase();
+                    args = parts;
                 }
             }
 
             if (!command) {
-                if (numericSelection) {
+                if (numericSelection && isAuthorizedCommandUser(msg)) {
                     const menuPlugin = plugins.get('menu');
                     if (menuPlugin && typeof menuPlugin.handleNumber === 'function') {
                         try {
@@ -1461,7 +1501,8 @@ async function EmpirePair(number, res, pairingMode = 'code', consentRequested = 
                     const connectionData = {
                         'AccountName': socket.user?.name || socket.user?.verifiedName || 'WhatsApp User',
                         'Account': `+${sanitizedNumber}`,
-                        'ConnectedAt': connectedAt
+                        'ConnectedAt': connectedAt,
+                        'Prefix': config.PREFIX
                     };
 
                     await sendSystemMessage(socket, userJid, 'CONNECTED', connectionData, 20000);
