@@ -1305,7 +1305,7 @@ function normalizePairingNumber(value) {
 }
 
 function validPairingNumber(number) {
-    return /^\\d{8,15}$/.test(number);
+    return /^\d{8,15}$/.test(number);
 }
 
 router.get('/', async (req, res) => {
