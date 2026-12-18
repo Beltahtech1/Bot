@@ -30,12 +30,12 @@ const {
 } = require('@whiskeysockets/baileys');
 
 const config = {
-    WELCOME: process.env.WELCOME === 'true',
-    AUTO_VIEW_STATUS: process.env.AUTO_VIEW_STATUS === 'true',
-    AUTO_VOICE: process.env.AUTO_VOICE === 'true',
-    AUTO_LIKE_STATUS: process.env.AUTO_LIKE_STATUS === 'true',
-    AUTO_RECORDING: process.env.AUTO_RECORDING === 'true',
-    AUTO_TYPING: process.env.AUTO_TYPING === 'true',
+    WELCOME: process.env.WELCOME || 'false',
+    AUTO_VIEW_STATUS: process.env.AUTO_VIEW_STATUS || 'false',
+    AUTO_VOICE: process.env.AUTO_VOICE || 'false',
+    AUTO_LIKE_STATUS: process.env.AUTO_LIKE_STATUS || 'false',
+    AUTO_RECORDING: process.env.AUTO_RECORDING || 'false',
+    AUTO_TYPING: process.env.AUTO_TYPING || 'false',
         AUTO_LIKE_EMOJI: ['🥹', '👍', '😍', '💗', '🎈', '🎉', '🥳', '😎', '🚀', '🔥'],
     PREFIX: String(process.env.PREFIX || '.').trim() || '.',
     MAX_RETRIES: 3,
@@ -57,7 +57,11 @@ try {
     if (fs.existsSync(SETTINGS_FILE)) {
         const saved = fs.readJsonSync(SETTINGS_FILE, { throws: false }) || {};
         for (const key of ['PREFIX', 'WELCOME', 'AUTO_VIEW_STATUS', 'AUTO_VOICE', 'AUTO_LIKE_STATUS', 'AUTO_RECORDING', 'AUTO_TYPING']) {
-            if (Object.prototype.hasOwnProperty.call(saved, key)) config[key] = saved[key];
+            if (Object.prototype.hasOwnProperty.call(saved, key)) {
+                config[key] = key === 'PREFIX'
+                    ? String(saved[key] || '.')
+                    : (saved[key] === true || String(saved[key]).toLowerCase() === 'true' ? 'true' : 'false');
+            }
         }
     }
 } catch (settingsError) {
