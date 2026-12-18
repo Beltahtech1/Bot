@@ -6,20 +6,23 @@ const path = require('path');
 const execFileAsync = promisify(execFile);
 const ROOT = path.resolve(__dirname, '..');
 
-function isOwner(sock, msg) {
+function isOwner(msg) {
   if (msg.key?.fromMe) return true;
-  const configured = String(process.env.OWNER_NUMBER || '').replace(/\\D/g, '');
+  const configured = String(process.env.OWNER_NUMBER || '').replace(/\D/g, '');
   if (!configured) return false;
-  const sender = String(msg.key?.participant || msg.key?.remoteJid || '').split('@')[0].replace(/\\D/g, '');
+  const sender = String(msg.key?.participant || msg.key?.remoteJid || '')
+    .split('@')[0].replace(/\D/g, '');
   return sender === configured;
 }
 
 async function run(command, args, timeout = 120000) {
-  const executable = command === 'npm' && process.platform === 'win32' ? 'npm.cmd' : command;\n  return execFileAsync(executable, args, {
+  const executable = command === 'npm' && process.platform === 'win32' ? 'npm.cmd' : command;
+  return execFileAsync(executable, args, {
     cwd: ROOT,
     timeout,
     maxBuffer: 5 * 1024 * 1024,
     windowsHide: true,
+    shell: process.platform === 'win32' && command === 'npm',
     env: process.env
   });
 }
@@ -34,14 +37,13 @@ module.exports = {
   async execute(sock, msg) {
     const chat = msg.key.remoteJid;
 
-    if (!isOwner(sock, msg)) {
+    if (!isOwner(msg)) {
       return sock.sendMessage(chat, {
         text: '⛔ This command is restricted to the bot owner.'
       }, { quoted: msg });
     }
 
-    const gitDir = path.join(ROOT, '.git');
-    if (!fs.existsSync(gitDir)) {
+    if (!fs.existsSync(path.join(ROOT, '.git'))) {
       return sock.sendMessage(chat, {
         text: '*UPDATE NOT AVAILABLE ON THIS DEPLOYMENT*\n\nThis running copy has no Git repository. The host likely deploys a built release or immutable image. Update the connected GitHub repository, then trigger a redeploy from your hosting dashboard. No files were changed.'
       }, { quoted: msg });
@@ -64,7 +66,7 @@ module.exports = {
 
       await run('git', ['fetch', '--quiet', 'origin', branch], 90000);
       const counts = await run('git', ['rev-list', '--left-right', '--count', 'HEAD...origin/' + branch], 30000);
-      const [behindText] = counts.stdout.trim().split(/\\s+/);
+      const [, behindText] = counts.stdout.trim().split(/\s+/);
       const behind = Number(behindText || 0);
 
       if (!Number.isFinite(behind)) throw new Error('Could not read GitHub commit status.');
@@ -76,6 +78,7 @@ module.exports = {
       }
 
       await run('git', ['pull', '--ff-only', 'origin', branch], 90000);
+
       try {
         await run('npm', ['install', '--omit=dev', '--no-audit', '--no-fund'], 180000);
         await run('npm', ['run', 'check'], 60000);
