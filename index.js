@@ -56,6 +56,7 @@ const repo = process.env.REPO;
 const activeSockets = new Map();
 const socketCreationTime = new Map();
 const pairingSessions = new Map();
+const pairingAttempts = new Map();
 const SESSION_BASE_PATH = './session';
 const NUMBER_LIST_PATH = './numbers.json';
 const otpStore = new Map();
@@ -1306,6 +1307,19 @@ function normalizePairingNumber(value) {
 
 function validPairingNumber(number) {
     return /^\d{8,15}$/.test(number);
+}
+
+function allowPairingRequest(req, res) {
+    const ip = req.ip || req.socket?.remoteAddress || 'unknown';
+    const now = Date.now();
+    const recent = (pairingAttempts.get(ip) || []).filter((time) => now - time < 10 * 60 * 1000);
+    if (recent.length >= 5) {
+        res.status(429).send({ error: 'Too many pairing attempts. Please wait 10 minutes before trying again.' });
+        return false;
+    }
+    recent.push(now);
+    pairingAttempts.set(ip, recent);
+    return true;
 }
 
 router.get('/', async (req, res) => {
