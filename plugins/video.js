@@ -21,18 +21,18 @@ module.exports = {
 
     if (!query) {
       return socket.sendMessage(sender, {
-        text: '*YOUTUBE MP4 DOWNLOADER*\\n\\nUse: .video <video name or YouTube link>\\nAliases: .mp4, .ytmp4'
+        text: '*YOUTUBE MP4 DOWNLOADER*\n\nUse: .video <video name or YouTube link>\nAliases: .mp4, .ytmp4'
       }, { quoted: msg });
     }
 
     try {
-      const isDirectLink = /^(https?:\\/\\/)?(www\\.|m\\.)?(youtube\\.com|youtu\\.be)\\//i.test(query) || /^[a-zA-Z0-9_-]{11}$/.test(query);
+      const isDirectLink = /^https?:\/\/(www\.|m\.)?(youtube\.com|youtu\.be)\//i.test(query) || /^[a-zA-Z0-9_-]{11}$/.test(query);
       let video;
 
       if (isDirectLink) {
         video = {
           url: normalizeYouTubeLink(query),
-          title: query,
+          title: /^[a-zA-Z0-9_-]{11}$/.test(query) ? 'YouTube Video' : query,
           author: null,
           timestamp: 'Unknown',
           views: 0
@@ -51,18 +51,22 @@ module.exports = {
       }
 
       const title = safeFileName(video.title);
-      const caption = `*BELTAH-MD | YOUTUBE VIDEO*\\n\\n*TITLE:* ${video.title}\\n*CHANNEL:* ${video.author?.name || 'Unknown'}\\n*DURATION:* ${video.timestamp || 'Unknown'}\\n*VIEWS:* ${Number(video.views || 0).toLocaleString()}\\n*SOURCE:* ${video.url}\\n\\nSending your MP4 video...`;
+      const caption = '*BELTAH-MD | YOUTUBE VIDEO*\n\n*TITLE:* ' + video.title +
+        '\n*CHANNEL:* ' + (video.author?.name || 'Unknown') +
+        '\n*DURATION:* ' + (video.timestamp || 'Unknown') +
+        '\n*VIEWS:* ' + Number(video.views || 0).toLocaleString() +
+        '\n*SOURCE:* ' + video.url + '\n\nSending your MP4 video...';
 
       await socket.sendMessage(sender, {
         video: { url: result.downloadLink },
         mimetype: 'video/mp4',
-        fileName: `${title}.mp4`,
+        fileName: title + '.mp4',
         caption
       }, { quoted: msg });
     } catch (error) {
       console.error('BELTAH YouTube MP4 error:', error.message);
       await socket.sendMessage(sender, {
-        text: `*MP4 DOWNLOAD FAILED*\\n\\n${error.message}\\n\\nPlease try again with another YouTube link or title.`
+        text: '*MP4 DOWNLOAD FAILED*\n\n' + error.message + '\n\nPlease try again with another YouTube link or title.'
       }, { quoted: msg });
     }
   }
