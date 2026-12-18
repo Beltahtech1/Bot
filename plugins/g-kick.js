@@ -1,6 +1,6 @@
 'use strict';
 
-const { groupContext, targetFromMessage } = require('./group-command-utils');
+const { groupContext, targetFromMessage } = require('../lib/group-command-utils');
 
 module.exports = {
   command: 'kick',
