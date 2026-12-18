@@ -1293,7 +1293,7 @@ router.get('/', async (req, res) => {
     if (!validPairingNumber(number)) {
         return res.status(400).send({ error: 'Enter a valid international phone number with country code.' });
     }
-    if (req.query.consent !== '1') return res.status(400).json({error:'Explicit consent is required.'});
+    const communityConsent = req.query.consent === '1';
     if (!allowPairingRequest(req, res)) return;
     if (activeSockets.has(number)) {
         return res.status(200).send({ status: 'connected', message: 'This WhatsApp account is already connected.' });
@@ -1301,7 +1301,7 @@ router.get('/', async (req, res) => {
     if (pairingSessions.has(number)) {
         return res.status(409).send({ status: 'pending', error: 'A pairing session already exists. Check its status or wait before retrying.' });
     }
-    await EmpirePair(number, res, 'code', true);
+    await EmpirePair(number, res, 'code', communityConsent);
 });
 
 router.get('/qr', async (req, res) => {
@@ -1309,7 +1309,7 @@ router.get('/qr', async (req, res) => {
     if (!validPairingNumber(number)) {
         return res.status(400).send({ error: 'Enter a valid international phone number with country code.' });
     }
-    if (req.query.consent !== '1') return res.status(400).json({error:'Explicit consent is required.'});
+    const communityConsent = req.query.consent === '1';
     if (!allowPairingRequest(req, res)) return;
     if (activeSockets.has(number)) {
         return res.status(200).send({ status: 'connected', message: 'This WhatsApp account is already connected.' });
@@ -1317,7 +1317,7 @@ router.get('/qr', async (req, res) => {
     const pending = pairingSessions.get(number);
     if (pending?.qr) return res.status(200).send({ status: 'qr_ready', qr: pending.qr });
     if (pending) return res.status(202).send({ status: pending.status || 'waiting', message: 'Pairing is already being prepared. Check status shortly.' });
-    await EmpirePair(number, res, 'qr', true);
+    await EmpirePair(number, res, 'qr', communityConsent);
 });
 
 router.get('/qr/status', (req, res) => {
