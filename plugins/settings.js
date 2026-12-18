@@ -23,7 +23,7 @@ async function save(config) {
 
 module.exports = {
   command: 'settings',
-  aliases: ['botsettings', 'setprefix', 'setfeature'],
+  aliases: ['botsettings'],
   description: 'View or change the bot prefix and automation settings.',
   category: 'owner',
   react: '⚙️',
