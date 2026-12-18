@@ -10,7 +10,7 @@ function duration(seconds) {
 
 module.exports = {
   command: 'system',
-  aliases: ['sysinfo', 'serverinfo'],
+  aliases: ['sysinfo', 'serverinfo', 'health'],
   description: 'Show live bot and server health information.',
   category: 'info',
   react: '🖥️',
