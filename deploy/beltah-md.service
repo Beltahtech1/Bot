@@ -1,0 +1,22 @@
+[Unit]
+Description=BELTAH-MD WhatsApp Automation Service
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=beltah
+Group=beltah
+WorkingDirectory=/opt/beltah-md
+Environment=NODE_ENV=production
+Environment=PORT=8000
+Environment=SESSION_BASE_PATH=/opt/beltah-md/session
+ExecStart=/usr/bin/node /opt/beltah-md/lib/connection.js
+Restart=always
+RestartSec=5
+KillSignal=SIGINT
+TimeoutStopSec=20
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target
