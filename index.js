@@ -1327,6 +1327,7 @@ router.get('/', async (req, res) => {
     if (!validPairingNumber(number)) {
         return res.status(400).send({ error: 'Enter a valid international phone number with country code.' });
     }
+    if (!allowPairingRequest(req, res)) return;
     if (activeSockets.has(number)) {
         return res.status(200).send({ status: 'connected', message: 'This WhatsApp account is already connected.' });
     }
@@ -1341,6 +1342,7 @@ router.get('/qr', async (req, res) => {
     if (!validPairingNumber(number)) {
         return res.status(400).send({ error: 'Enter a valid international phone number with country code.' });
     }
+    if (!allowPairingRequest(req, res)) return;
     if (activeSockets.has(number)) {
         return res.status(200).send({ status: 'connected', message: 'This WhatsApp account is already connected.' });
     }
