@@ -33,3 +33,10 @@ build/
 
 # Misc
 coverage/
+
+# BELTAH-MD local runtime data
+.env.*
+!.env.example
+session/*
+!session/.gitkeep
+data/
