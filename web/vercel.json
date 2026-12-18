@@ -1,8 +1,0 @@
-{
-  "rewrites": [
-    {
-      "source": "/code/:path*",
-      "destination": "https://beltah-md-bot.onrender.com/code/:path*"
-    }
-  ]
-}
