@@ -1,6 +1,5 @@
 const fs = require('fs');
 const path = require('path');
-const os = require('os');
 const archiver = require('archiver');
 const { PassThrough } = require('stream');
 
@@ -26,7 +25,6 @@ module.exports = {
       });
       archive.pipe(output);
       if (fs.existsSync(dataDir)) archive.directory(dataDir, 'data');
-      if (fs.existsSync(settingsFile)) archive.file(settingsFile, { name: 'bot-settings.json' });
       archive.append(JSON.stringify({
         application: 'BELTAH-MD',
         createdAt: new Date().toISOString(),
