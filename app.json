@@ -1,0 +1,34 @@
+{
+  "name": "BELTAH-MD",
+  "description": "Multi-device WhatsApp automation built with Node.js, Baileys and Express. Includes pairing-code and QR login, modular commands, group tools and a web pairing portal.",
+  "repository": "https://github.com/Beltahtech1/Bot",
+  "logo": "https://files.catbox.moe/9l9k6x.jpg",
+  "keywords": ["whatsapp", "bot", "baileys", "multi-device", "nodejs", "beltah-md"],
+  "env": {
+    "NODE_ENV": {
+      "description": "Application runtime environment.",
+      "value": "production"
+    },
+    "OWNER_NUMBER": {
+      "description": "Your WhatsApp number in international format, digits only.",
+      "required": true
+    },
+    "PREFIX": {
+      "description": "Command prefix.",
+      "value": "."
+    },
+    "SESSION_BASE_PATH": {
+      "description": "Persistent path for WhatsApp authentication files. Configure external persistent storage before pairing.",
+      "value": "./session"
+    },
+    "DATA_DIR": {
+      "description": "Persistent path for bot settings and command data.",
+      "value": "./data"
+    },
+    "WELCOME": { "description": "Enable group welcome messages.", "value": "false" },
+    "AUTO_VIEW_STATUS": { "description": "Enable status viewing automation.", "value": "false" },
+    "AUTO_LIKE_STATUS": { "description": "Enable status reactions.", "value": "false" },
+    "AUTO_RECORDING": { "description": "Enable recording presence.", "value": "false" },
+    "AUTO_TYPING": { "description": "Enable typing presence.", "value": "false" }
+  }
+}
