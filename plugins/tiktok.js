@@ -19,7 +19,7 @@ module.exports = {
     let waitMsg;
     let tempFilePath;
 
-    const menuMsg = `🎵 *Silva Mini Bot Vibes* ✨\n\nDrop your TikTok link to download without watermark!\n\nExample:\n.tiktok https://vt.tiktok.com/xxxx\n\nSit tight, your video is on the way 🚀`;
+    const menuMsg = `🎵 *BELTAH-MD Mini Bot Vibes* ✨\n\nDrop your TikTok link to download without watermark!\n\nExample:\n.tiktok https://vt.tiktok.com/xxxx\n\nSit tight, your video is on the way 🚀`;
 
     try {
       // React to show command received
@@ -34,7 +34,7 @@ module.exports = {
             isForwarded: true,
             forwardedNewsletterMessageInfo: {
               newsletterJid: "120363200367779016@newsletter",
-              newsletterName: "SILVA MINI BOT",
+              newsletterName: "BELTAH-MD MINI BOT",
               serverMessageId: 143,
             },
           },
@@ -136,7 +136,7 @@ module.exports = {
       await streamPipeline(videoResponse.data, writer);
 
       // Send video with caption
-      const caption = `🎵 *TikTok Vibes Downloaded!* ✨\n\n👤 *Author:* ${result.author}\n🔗 *Original URL:* ${resolvedUrl}\n\n_Enjoy your video — powered by Silva Mini Bot!_`;
+      const caption = `🎵 *TikTok Vibes Downloaded!* ✨\n\n👤 *Author:* ${result.author}\n🔗 *Original URL:* ${resolvedUrl}\n\n_Enjoy your video — powered by BELTAH-MD Mini Bot!_`;
 
       await socket.sendMessage(sender, {
         video: fs.readFileSync(tempFilePath),
@@ -146,7 +146,7 @@ module.exports = {
           isForwarded: true,
           forwardedNewsletterMessageInfo: {
             newsletterJid: "120363200367779016@newsletter",
-            newsletterName: "SILVA MINI BOT",
+            newsletterName: "BELTAH-MD MINI BOT",
             serverMessageId: 143,
           },
         },
