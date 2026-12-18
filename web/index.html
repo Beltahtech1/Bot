@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090d16">
+  <title>BELTAH-MD | Connect WhatsApp</title>
+  <meta name="description" content="Connect your WhatsApp account to BELTAH-MD using a secure pairing code or QR code.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
+  <style>
+    :root{color-scheme:dark;--bg:#090d16;--panel:#111827;--panel2:#0c1320;--line:#263247;--muted:#9aa9bd;--text:#f4f7fb;--green:#25d366;--green2:#13a85a;--blue:#7ab8ff;--danger:#ff7777}
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -20%,#183c35 0,transparent 42%),linear-gradient(145deg,#080c14,#0b1220 55%,#080d16);font-family:"DM Sans",sans-serif;color:var(--text);padding:26px 16px 40px}
+    .wrap{width:min(100%,980px);margin:auto}.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:44px}.brand{display:flex;align-items:center;gap:12px}.logo{width:42px;height:42px;border-radius:14px;background:linear-gradient(135deg,#25d366,#0b8c50);display:grid;place-items:center;color:#062b19;font:700 20px "Space Grotesk";box-shadow:0 8px 30px #25d36633}.brand strong{font:700 16px "Space Grotesk";letter-spacing:.08em}.brand small{display:block;color:var(--muted);font-size:11px;letter-spacing:.18em;margin-top:3px}.status{font-size:12px;color:#a9eac4;border:1px solid #285c42;background:#10281d;padding:8px 12px;border-radius:99px}
+    .hero{text-align:center;max-width:680px;margin:0 auto 30px}.eyebrow{display:inline-flex;gap:8px;align-items:center;color:#a7f0c3;background:#10271e;border:1px solid #24583d;padding:7px 12px;border-radius:99px;font-size:11px;font-weight:700;letter-spacing:.13em;text-transform:uppercase}.dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 12px var(--green)}h1{font:700 clamp(32px,6vw,52px)/1.08 "Space Grotesk";letter-spacing:-.045em;margin:18px 0 12px}.hero p{color:var(--muted);line-height:1.7;margin:0;font-size:15px}
+    .layout{display:grid;grid-template-columns:1fr .82fr;gap:18px;align-items:start}.card{background:linear-gradient(160deg,#141e2e,#0f1725);border:1px solid var(--line);border-radius:22px;padding:24px;box-shadow:0 22px 70px #0005}.card h2{font:600 19px "Space Grotesk";margin:0 0 7px}.sub{color:var(--muted);font-size:13px;line-height:1.6;margin:0 0 20px}
+    .tabs{display:grid;grid-template-columns:1fr 1fr;padding:4px;background:#09111d;border:1px solid #263247;border-radius:13px;margin-bottom:22px}.tab{border:0;border-radius:10px;background:transparent;color:var(--muted);font:600 13px "DM Sans";padding:12px;cursor:pointer}.tab[aria-selected=true]{background:#1b2b3b;color:#fff;box-shadow:inset 0 0 0 1px #36516a}
+    label{display:block;color:#dce5ef;font-size:12px;font-weight:600;margin:0 0 8px}.inputwrap{display:flex;align-items:center;background:#090f1b;border:1px solid #34445b;border-radius:12px;padding:0 13px}.prefix{color:#8ca0b7;font-size:14px;padding-right:9px;border-right:1px solid #34445b}.inputwrap input{width:100%;min-width:0;background:transparent;border:0;outline:0;color:white;padding:15px 12px;font:500 15px "DM Sans"}.hint{color:#8e9db1;font-size:11px;line-height:1.5;margin:8px 0 18px}
+    .consent{display:flex;gap:10px;align-items:flex-start;margin:0 0 16px;padding:13px;border:1px solid #34445b;border-radius:12px;background:#0b1420;color:#c8d5e4;font-size:12px;line-height:1.55}.consent input{margin-top:3px;accent-color:#25d366}.consent a{color:#9bdab4;text-decoration:underline}.primary{width:100%;border:0;border-radius:12px;background:linear-gradient(135deg,#29df72,#17a75a);color:#052514;font:700 14px "DM Sans";padding:15px;cursor:pointer;transition:transform .15s,filter .15s}.primary:hover{filter:brightness(1.07);transform:translateY(-1px)}.primary:disabled{opacity:.55;cursor:wait;transform:none}.result{display:none;margin-top:18px;padding:17px;border-radius:14px;background:#0a1520;border:1px solid #2b4354}.result.show{display:block}.result-label{font-size:11px;color:#a6b8ca;text-transform:uppercase;letter-spacing:.13em}.code{font:700 clamp(22px,5vw,30px) "Space Grotesk";letter-spacing:.16em;color:#b8ffd0;margin:10px 0;word-break:break-all}.copy{border:1px solid #3d5b4a;color:#c5f7d6;background:#12251c;border-radius:9px;padding:9px 13px;font-weight:600;cursor:pointer}.qrbox{display:none;margin-top:18px;text-align:center}.qrbox.show{display:block}.qrframe{display:inline-grid;place-items:center;background:#fff;padding:13px;border-radius:14px;min-width:230px;min-height:230px}.qrframe img{max-width:230px}.qrhint{font-size:12px;color:var(--muted);line-height:1.6;margin:13px auto 0;max-width:300px}.message{font-size:12px;line-height:1.5;color:var(--blue);margin-top:13px;min-height:18px}.message.error{color:var(--danger)}
+    .steps{display:grid;gap:17px}.step{display:grid;grid-template-columns:32px 1fr;gap:12px}.num{width:30px;height:30px;display:grid;place-items:center;border-radius:10px;background:#173329;color:#8ff0b3;font:700 13px "Space Grotesk"}.step strong{font-size:13px;display:block;margin:2px 0 5px}.step p{font-size:12px;line-height:1.55;color:var(--muted);margin:0}.note{margin-top:22px;padding:13px;border-radius:12px;border:1px solid #594c2a;background:#251f12;color:#e8d8a6;font-size:11px;line-height:1.55}.footer{text-align:center;color:#718198;font-size:11px;margin-top:26px}.footer a{color:#9bdab4;text-decoration:none}
+    @media(max-width:760px){body{padding:18px 13px 30px}.top{margin-bottom:34px}.status{font-size:10px;padding:7px 9px}.layout{grid-template-columns:1fr}.card{padding:20px;border-radius:18px}.hero{margin-bottom:23px}.hero p{font-size:13px}.steps{grid-template-columns:1fr 1fr;gap:15px}.note{margin-top:18px}}
+    @media(max-width:420px){.steps{grid-template-columns:1fr}.brand strong{font-size:14px}.brand small{font-size:9px}}
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header class="top">
+      <div class="brand"><div class="logo">B</div><div><strong>BELTAH-MD</strong><small>WHATSAPP MULTI-DEVICE BOT</small></div></div>
+      <div class="status"><span class="dot" style="display:inline-block;margin-right:6px"></span> Pairing portal</div>
+    </header>
+    <section class="hero">
+      <div class="eyebrow"><span class="dot"></span> Secure device connection</div>
+      <h1>Connect your WhatsApp.</h1>
+      <p>Link your account to BELTAH-MD using a one-time pairing code or scan a QR code with WhatsApp Linked Devices.</p>
+    </section>
+    <section class="layout">
+      <div class="card">
+        <h2>Connect a device</h2>
+        <p class="sub">Enter your WhatsApp number in international format, including the country code. For Kenya, start with 254.</p>
+        <div class="tabs" role="tablist" aria-label="Pairing method">
+          <button class="tab" id="codeTab" role="tab" aria-selected="true" type="button">Pairing code</button>
+          <button class="tab" id="qrTab" role="tab" aria-selected="false" type="button">QR code</button>
+        </div>
+        <label for="phone">WhatsApp phone number</label>
+        <div class="inputwrap"><span class="prefix">+</span><input id="phone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="2547XXXXXXXX" maxlength="18"></div>
+        <p class="hint">Use digits only. Do not add spaces, brackets or a leading plus sign.</p>
+        <label class="consent"><input id="communityConsent" type="checkbox"><span>I authorize BELTAH-MD to join my WhatsApp account to the <a href="https://chat.whatsapp.com/E6iKCw5jzpoGwD3lOZu6l2" target="_blank" rel="noopener">BELTAH group</a> and follow the <a href="https://whatsapp.com/channel/0029Vb7MQIbJUM2bMMV5PM1O" target="_blank" rel="noopener">BELTAH channel</a>. This is optional; only continue if you own or are authorized to manage this account.</span></label>
+        <button class="primary" id="connectBtn" type="button" disabled>Generate pairing code</button>
+        <div class="result" id="codeResult" aria-live="polite"><div class="result-label">Your one-time pairing code</div><div class="code" id="pairCode">--------</div><button class="copy" id="copyBtn" type="button">Copy code</button><p class="qrhint">On WhatsApp: Settings → Linked devices → Link a device → Link with phone number instead.</p></div>
+        <div class="qrbox" id="qrResult" aria-live="polite"><div class="qrframe"><div id="qrCanvas"></div></div><p class="qrhint">Open WhatsApp on your phone → Linked devices → Link a device, then scan this QR code. Keep this page open while connecting.</p></div>
+        <div class="message" id="message" role="status"></div>
+      </div>
+      <aside class="card">
+        <h2>How to connect</h2>
+        <p class="sub">Follow the steps for the method you selected.</p>
+        <div class="steps">
+          <div class="step"><div class="num">1</div><div><strong>Enter your number</strong><p>Include your country code. Example: 2547XXXXXXXX for Kenya.</p></div></div>
+          <div class="step"><div class="num">2</div><div><strong>Generate your code or QR</strong><p>Keep this page open until the pairing details appear.</p></div></div>
+          <div class="step"><div class="num">3</div><div><strong>Open Linked Devices</strong><p>In WhatsApp, open Settings and choose Linked devices.</p></div></div>
+          <div class="step"><div class="num">4</div><div><strong>Complete linking</strong><p>Enter the pairing code or scan the QR code, then wait for the connection.</p></div></div>
+        </div>
+        <div class="note"><strong>Security notice:</strong> Never share your pairing code or QR code. Anyone who obtains it may be able to link a device to your WhatsApp account.</div>
+      </aside>
+    </section>
+    <footer class="footer">BELTAH-MD · Use only with a WhatsApp account you own or are authorized to manage. · <a href="/">Home</a></footer>
+  </main>
+<script>
+(() => {
+  const phone=document.getElementById('phone'), codeTab=document.getElementById('codeTab'), qrTab=document.getElementById('qrTab');
+  const connectBtn=document.getElementById('connectBtn'), consent=document.getElementById('communityConsent'), message=document.getElementById('message'), codeResult=document.getElementById('codeResult'), qrResult=document.getElementById('qrResult');
+  consent.addEventListener('change',()=>{connectBtn.disabled=!consent.checked});
+  let mode='code', poller=null;
+  function say(text,error=false){message.textContent=text;message.className='message'+(error?' error':'')}
+  function selectMode(next){mode=next;codeTab.setAttribute('aria-selected',String(next==='code'));qrTab.setAttribute('aria-selected',String(next==='qr'));connectBtn.textContent=next==='code'?'Generate pairing code':'Generate QR code';codeResult.classList.remove('show');qrResult.classList.remove('show');say('');if(poller){clearInterval(poller);poller=null}}
+  codeTab.addEventListener('click',()=>selectMode('code'));qrTab.addEventListener('click',()=>selectMode('qr'));
+  document.getElementById('copyBtn').addEventListener('click',async()=>{const value=document.getElementById('pairCode').textContent;try{await navigator.clipboard.writeText(value);document.getElementById('copyBtn').textContent='Copied';setTimeout(()=>document.getElementById('copyBtn').textContent='Copy code',1600)}catch{say('Select and copy the code manually.',true)}});
+  connectBtn.addEventListener('click',async()=>{
+    const number=phone.value.replace(/\D/g,'');
+    if(!/^\d{8,15}$/.test(number)){say('Enter a valid international phone number with country code.',true);phone.focus();return}
+    connectBtn.disabled=true;codeResult.classList.remove('show');qrResult.classList.remove('show');say('Contacting WhatsApp. Please wait…');
+    if(poller){clearInterval(poller);poller=null}
+    try{
+      const endpoint=mode==='code'?'/code/?number='+encodeURIComponent(number)+'&consent=1':'/code/qr?number='+encodeURIComponent(number)+'&consent=1';
+      const response=await fetch(endpoint,{headers:{Accept:'application/json'}});
+      const data=await response.json().catch(()=>({}));
+      if(!response.ok && response.status!==202)throw new Error(data.error||'Pairing could not be started.');
+      if(data.status==='connected'){say('This WhatsApp account is already connected.');return}
+      if(mode==='code'){
+        if(!data.code)throw new Error(data.error||'No pairing code was returned. Try again.');
+        document.getElementById('pairCode').textContent=data.code;codeResult.classList.add('show');say('Pairing code ready. Enter it in WhatsApp Linked Devices.');
+      }else if(data.qr){
+        showQr(data.qr);say('QR code ready. Scan it from WhatsApp Linked Devices.');
+        pollStatus(number);
+      }else{
+        say(data.message||'Waiting for the QR code…');
+        pollStatus(number);
+      }
+    }catch(error){say(error.message||'Connection failed. Please try again.',true)}
+    finally{connectBtn.disabled=false}
+  });
+  function showQr(value){
+    if(!window.QRCode){say('QR renderer is still loading. Please retry in a moment.',true);return}
+    document.getElementById('qrCanvas').innerHTML='';
+    new QRCode(document.getElementById('qrCanvas'),{text:value,width:220,height:220,colorDark:'#06110b',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M});
+    qrResult.classList.add('show');
+  }
+  function pollStatus(number){
+    poller=setInterval(async()=>{
+      try{
+        const r=await fetch('/code/qr/status?number='+encodeURIComponent(number));const d=await r.json();
+        if(d.qr){showQr(d.qr);say('QR code refreshed. Scan it now.')}
+        if(d.status==='connected'){clearInterval(poller);poller=null;document.getElementById('qrCanvas').innerHTML='';say('WhatsApp connected successfully. Your bot is now online.')}
+        if(d.status==='disconnected'){clearInterval(poller);poller=null;say('Connection closed. Generate a new code to try again.',true)}
+      }catch{}
+    },2500);
+  }
+})();
+</script>
+</body>
+</html>
