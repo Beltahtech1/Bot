@@ -2,7 +2,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const { spawnSync } = require('child_process');
+const vm = require('vm');
 
 const root = path.resolve(__dirname, '..');
 const ignored = new Set(['node_modules', '.git', 'session', 'data', 'coverage']);
@@ -21,10 +21,11 @@ function walk(dir) {
 walk(root);
 let failed = 0;
 for (const file of files) {
-  const result = spawnSync(process.execPath, ['--check', file], { encoding: 'utf8' });
-  if (result.status !== 0) {
+  try {
+    new vm.Script(fs.readFileSync(file, 'utf8'), { filename: path.relative(root, file) });
+  } catch (error) {
     failed++;
-    process.stderr.write('\nFAIL syntax: ' + path.relative(root, file) + '\n' + (result.stderr || result.stdout || 'Syntax check failed'));
+    process.stderr.write('\nFAIL syntax: ' + path.relative(root, file) + '\n' + String(error.stack || error));
   }
 }
 console.log('\nBELTAH-MD syntax check: ' + (files.length - failed) + '/' + files.length + ' JavaScript files passed.');
@@ -37,6 +38,7 @@ let loaded = 0;
 for (const file of pluginFiles) {
   const fullPath = path.join(pluginDir, file);
   try {
+    console.log('Loading plugin: ' + file);
     delete require.cache[require.resolve(fullPath)];
     const plugin = require(fullPath);
     if (!plugin || typeof plugin.execute !== 'function' || typeof plugin.command !== 'string' || !plugin.command.trim()) {
