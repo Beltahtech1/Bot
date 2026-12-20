@@ -10,7 +10,7 @@ const path = require('path');
 const crypto = require('crypto');
 const config = require('./config');
 
-const AUTH_DIR = path.resolve(process.env.SESSION_DIR || './session');
+const AUTH_DIR = path.resolve(process.env.SESSION_DIR || process.env.SESSION_BASE_PATH || './session');
 const SESSION_PREFIX = 'BELTAH-MD~';
 const commandMap = {};
 global.autoSave = false;
