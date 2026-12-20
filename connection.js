@@ -8,19 +8,44 @@ const {
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const zlib = require('zlib');
 const config = require('./config');
 
 const AUTH_DIR = path.resolve(process.env.SESSION_DIR || process.env.SESSION_BASE_PATH || './session');
-const SESSION_PREFIX = 'BELTAH-MD~';
+const SESSION_PREFIX = 'BELTAH~';
+const LEGACY_SESSION_PREFIX = 'BELTAH-MD~';
+const LEGACY_SHORT_PREFIX = 'BELTAH-SHORT~';
 const commandMap = {};
 global.autoSave = false;
 
-function importBeltahSession(sessionId) {
-  if (!sessionId || !sessionId.startsWith(SESSION_PREFIX)) return false;
+function decodeBeltahPayload(sessionId) {
+  if (sessionId.startsWith(SESSION_PREFIX)) {
+    const encoded = sessionId.slice(SESSION_PREFIX.length);
+    try {
+      return JSON.parse(zlib.gunzipSync(Buffer.from(encoded, 'base64')).toString('utf8'));
+    } catch {
+      return null; // A short token uses the same prefix but is not a gzip payload.
+    }
+  }
+  if (sessionId.startsWith(LEGACY_SESSION_PREFIX)) {
+    const encoded = sessionId.slice(LEGACY_SESSION_PREFIX.length);
+    return JSON.parse(Buffer.from(encoded, 'base64url').toString('utf8'));
+  }
+  return null;
+}
 
-  const encoded = sessionId.slice(SESSION_PREFIX.length);
-  const payload = JSON.parse(Buffer.from(encoded, 'base64url').toString('utf8'));
-  if (payload.format !== 'BELTAH-MD-AUTH-V1' || !payload.files || typeof payload.files !== 'object') {
+function isFullBeltahSession(sessionId) {
+  try {
+    const payload = decodeBeltahPayload(sessionId);
+    return Boolean(payload && payload.format === 'BELTAH-MD-AUTH-V1' && payload.files);
+  } catch {
+    return false;
+  }
+}
+
+function importBeltahSession(sessionId) {
+  const payload = decodeBeltahPayload(sessionId);
+  if (!payload || payload.format !== 'BELTAH-MD-AUTH-V1' || !payload.files || typeof payload.files !== 'object') {
     throw new Error('Unsupported BELTAH-MD session format.');
   }
 
@@ -45,8 +70,9 @@ function importBeltahSession(sessionId) {
 }
 
 async function resolveShortSession(sessionId) {
-  const id = sessionId.slice('BELTAH-SHORT~'.length);
-  const baseUrl = String(process.env.SESSION_API_URL || '').replace(/\/+$/, '');
+  const prefix = sessionId.startsWith(LEGACY_SHORT_PREFIX) ? LEGACY_SHORT_PREFIX : SESSION_PREFIX;
+  const id = sessionId.slice(prefix.length);
+  const baseUrl = String(process.env.SESSION_API_URL || '').replace(/\\/+$/, '');
   const apiKey = String(process.env.SESSION_API_KEY || '');
   if (!id || !baseUrl || !apiKey) {
     throw new Error('Short session import requires SESSION_API_URL and SESSION_API_KEY in .env.');
@@ -58,8 +84,8 @@ async function resolveShortSession(sessionId) {
     cache: 'no-store'
   });
   const result = await response.json().catch(() => ({}));
-  const bundle = result.sessionBundle || result.session;
-  if (!response.ok || !bundle || !bundle.startsWith(SESSION_PREFIX)) {
+  const bundle = result.session;
+  if (!response.ok || !bundle || !isFullBeltahSession(bundle)) {
     throw new Error(result.error || 'Short session link is invalid or has expired. Generate a new session.');
   }
   return bundle;
@@ -103,8 +129,8 @@ async function start() {
   fs.mkdirSync(AUTH_DIR, { recursive: true });
 
   const sessionId = String(process.env.SESSION_ID || '').trim();
-  const isShortReference = sessionId.startsWith('BELTAH-SHORT~');
-  const isFullBundle = sessionId.startsWith(SESSION_PREFIX);
+  const isShortReference = sessionId.startsWith(LEGACY_SHORT_PREFIX) || (sessionId.startsWith(SESSION_PREFIX) && !isFullBeltahSession(sessionId));
+  const isFullBundle = isFullBeltahSession(sessionId) || sessionId.startsWith(LEGACY_SESSION_PREFIX);
 
   if (isShortReference || isFullBundle) {
     const markerPath = path.join(AUTH_DIR, '.beltah-session-import');
