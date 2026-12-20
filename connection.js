@@ -44,6 +44,28 @@ function importBeltahSession(sessionId) {
   return true;
 }
 
+function migrateLegacySingleFileSession() {
+  const legacyPath = path.resolve(process.env.LEGACY_SESSION_FILE || './session.json');
+  const credsPath = path.join(AUTH_DIR, 'creds.json');
+  if (fs.existsSync(credsPath) || !fs.existsSync(legacyPath)) return false;
+
+  const legacy = JSON.parse(fs.readFileSync(legacyPath, 'utf8'));
+  if (!legacy.creds || typeof legacy.creds !== 'object') {
+    throw new Error('Legacy session.json does not contain valid credentials.');
+  }
+
+  fs.mkdirSync(path.join(AUTH_DIR, 'keys'), { recursive: true });
+  fs.writeFileSync(credsPath, JSON.stringify(legacy.creds), { mode: 0o600 });
+  const keys = legacy.keys && typeof legacy.keys === 'object' ? legacy.keys : {};
+  for (const [name, value] of Object.entries(keys)) {
+    const safeName = path.basename(name).replace(/[^a-zA-Z0-9._-]/g, '_');
+    if (!safeName || safeName === '.' || safeName === '..') continue;
+    fs.writeFileSync(path.join(AUTH_DIR, 'keys', safeName + '.json'), JSON.stringify(value), { mode: 0o600 });
+  }
+  console.log('[BELTAH-MD] Migrated legacy session.json to multi-file auth storage.');
+  return true;
+}
+
 const contactPath = path.join(__dirname, './lib/contacts.json');
 if (!fs.existsSync(contactPath)) fs.writeFileSync(contactPath, '{}');
 
@@ -72,6 +94,8 @@ async function start() {
       console.log('[BELTAH-MD] Imported BELTAH-MD session bundle.');
     }
   }
+
+  if (!sessionId.startsWith(SESSION_PREFIX)) migrateLegacySingleFileSession();
 
   const { state, saveCreds } = await useMultiFileAuthState(AUTH_DIR);
   const conn = makeWASocket({
