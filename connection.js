@@ -58,10 +58,11 @@ async function resolveShortSession(sessionId) {
     cache: 'no-store'
   });
   const result = await response.json().catch(() => ({}));
-  if (!response.ok || !result.session || !result.session.startsWith(SESSION_PREFIX)) {
+  const bundle = result.sessionBundle || result.session;
+  if (!response.ok || !bundle || !bundle.startsWith(SESSION_PREFIX)) {
     throw new Error(result.error || 'Short session link is invalid or has expired. Generate a new session.');
   }
-  return result.session;
+  return bundle;
 }
 
 function migrateLegacySingleFileSession() {
