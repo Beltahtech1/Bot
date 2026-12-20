@@ -44,6 +44,26 @@ function importBeltahSession(sessionId) {
   return true;
 }
 
+async function resolveShortSession(sessionId) {
+  const id = sessionId.slice('BELTAH-SHORT~'.length);
+  const baseUrl = String(process.env.SESSION_API_URL || '').replace(/\/+$/, '');
+  const apiKey = String(process.env.SESSION_API_KEY || '');
+  if (!id || !baseUrl || !apiKey) {
+    throw new Error('Short session import requires SESSION_API_URL and SESSION_API_KEY in .env.');
+  }
+
+  const response = await fetch(baseUrl + '/api/session/' + encodeURIComponent(id), {
+    headers: { Authorization: 'Bearer ' + apiKey },
+    signal: AbortSignal.timeout(20000),
+    cache: 'no-store'
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok || !result.session || !result.session.startsWith(SESSION_PREFIX)) {
+    throw new Error(result.error || 'Short session link is invalid or has expired. Generate a new session.');
+  }
+  return result.session;
+}
+
 function migrateLegacySingleFileSession() {
   const legacyPath = path.resolve(process.env.LEGACY_SESSION_FILE || './session.json');
   const credsPath = path.join(AUTH_DIR, 'creds.json');
@@ -82,20 +102,24 @@ async function start() {
   fs.mkdirSync(AUTH_DIR, { recursive: true });
 
   const sessionId = String(process.env.SESSION_ID || '').trim();
-  if (sessionId.startsWith(SESSION_PREFIX)) {
+  const isShortReference = sessionId.startsWith('BELTAH-SHORT~');
+  const isFullBundle = sessionId.startsWith(SESSION_PREFIX);
+
+  if (isShortReference || isFullBundle) {
     const markerPath = path.join(AUTH_DIR, '.beltah-session-import');
     const digest = crypto.createHash('sha256').update(sessionId).digest('hex');
     const existingMarker = fs.existsSync(markerPath) ? fs.readFileSync(markerPath, 'utf8').trim() : '';
     if (existingMarker !== digest) {
+      const bundle = isShortReference ? await resolveShortSession(sessionId) : sessionId;
       fs.rmSync(AUTH_DIR, { recursive: true, force: true });
       fs.mkdirSync(AUTH_DIR, { recursive: true });
-      importBeltahSession(sessionId);
+      importBeltahSession(bundle);
       fs.writeFileSync(markerPath, digest, { mode: 0o600 });
       console.log('[BELTAH-MD] Imported BELTAH-MD session bundle.');
     }
   }
 
-  if (!sessionId.startsWith(SESSION_PREFIX)) migrateLegacySingleFileSession();
+  if (!isShortReference && !isFullBundle) migrateLegacySingleFileSession();
 
   const { state, saveCreds } = await useMultiFileAuthState(AUTH_DIR);
   const conn = makeWASocket({
