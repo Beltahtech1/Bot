@@ -72,7 +72,7 @@ function importBeltahSession(sessionId) {
 async function resolveShortSession(sessionId) {
   const prefix = sessionId.startsWith(LEGACY_SHORT_PREFIX) ? LEGACY_SHORT_PREFIX : SESSION_PREFIX;
   const id = sessionId.slice(prefix.length);
-  const baseUrl = String(process.env.SESSION_API_URL || '').replace(/\\/+$/, '');
+  const baseUrl = String(process.env.SESSION_API_URL || '').replace(/\/+$/, '');
   const apiKey = String(process.env.SESSION_API_KEY || '');
   if (!id || !baseUrl || !apiKey) {
     throw new Error('Short session import requires SESSION_API_URL and SESSION_API_KEY in .env.');
