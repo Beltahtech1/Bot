@@ -51,6 +51,15 @@ npm start
 
 Open `http://localhost:8000/pair` to connect your WhatsApp account.
 
+## Import a BELTAH-MD session
+
+1. Generate a session at your deployed **BELTAH-MD Sessions** portal.
+2. Copy the complete session ID.
+3. Stop the bot and add it to the bot's `.env` file as `SESSION_ID=your_session_id`.
+4. Confirm `SESSION_BASE_PATH` points to persistent storage, then start the bot.
+
+The bot imports the session bundle into its multi-file Baileys authentication directory on startup. Keep the session ID private. A new session ID replaces the imported authentication directory on the next startup.
+
 ## Hosting notes
 
 | Platform | How to deploy | Important |
