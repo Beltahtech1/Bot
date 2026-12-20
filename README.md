@@ -58,7 +58,7 @@ Open `http://localhost:8000/pair` to connect your WhatsApp account.
 3. Stop the bot and add it to the bot's `.env` file as `SESSION_ID=your_session_id`.
 4. Confirm `SESSION_BASE_PATH` points to persistent storage, then start the bot.
 
-The bot imports the session bundle into its multi-file Baileys authentication directory on startup. Keep the session ID private. A new session ID replaces the imported authentication directory on the next startup.
+The bot imports the session bundle into its multi-file Baileys authentication directory on startup. For a **short session** (`BELTAH-SHORT~...`), also set `SESSION_API_URL` to your Mini-session backend URL and `SESSION_API_KEY` to the backend access key; import it within 30 minutes. Once imported, the bot keeps its own persistent authentication files. Long session IDs (`BELTAH-MD~...`) are self-contained and do not need the API URL/key. Keep every session ID private. A new session ID replaces the imported authentication directory on the next startup.
 
 ## Hosting notes
 
